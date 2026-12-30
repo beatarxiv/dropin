@@ -6,12 +6,15 @@ import ast
 import datetime as dt
 import hashlib
 import json
+import os
+import stat
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Any
 
 VETTING_SCHEMA = "dropin-vetting/1"
+VETTING_POLICY_VERSION = "dropin-policy/2"
 
 IGNORED_DIRS = frozenset({
     "__pycache__",
@@ -20,7 +23,39 @@ IGNORED_DIRS = frozenset({
     ".mypy_cache",
     ".ruff_cache",
 })
-IGNORED_SUFFIXES = frozenset({".pyc", ".pyo"})
+
+DISALLOWED_FILE_SUFFIXES = frozenset({
+    ".a",
+    ".bash",
+    ".bat",
+    ".bin",
+    ".cmd",
+    ".csh",
+    ".dll",
+    ".dylib",
+    ".exe",
+    ".ksh",
+    ".o",
+    ".ps1",
+    ".pth",
+    ".pyc",
+    ".pyd",
+    ".pyo",
+    ".sh",
+    ".so",
+    ".zsh",
+})
+
+_EXECUTABLE_MAGIC_PREFIXES = (
+    b"\x7fELF",
+    b"#!",
+    b"MZ",
+    b"\xfe\xed\xfa\xce",
+    b"\xfe\xed\xfa\xcf",
+    b"\xce\xfa\xed\xfe",
+    b"\xcf\xfa\xed\xfe",
+    b"\xca\xfe\xba\xbe",
+)
 
 NETWORK_MODULES = frozenset({
     "asyncio",
@@ -144,6 +179,17 @@ PATH_WRITE_METHODS = frozenset({
     "write_text",
 })
 
+OPEN_FUNC_MODE_ARG1 = frozenset({
+    "open",
+    "builtins.open",
+    "io.open",
+    "codecs.open",
+    "pathlib.Path.open",
+    "pathlib.PosixPath.open",
+    "pathlib.WindowsPath.open",
+    "pathlib.PurePath.open",
+})
+
 DUNDER_REFLECTION_ATTRS = frozenset({
     "__builtins__",
     "__closure__",
@@ -183,6 +229,9 @@ class HazardCategory(str, Enum):
     REFLECTION = "reflection"
     DISALLOWED_IMPORT = "disallowed_import"
     SYNTAX_ERROR = "syntax_error"
+    EMPTY_TREE = "empty_tree"
+    UNSUPPORTED_FILE = "unsupported_file"
+    SYMLINK = "symlink"
 
 
 @dataclass(frozen=True)
@@ -215,10 +264,12 @@ class VettingReceipt:
     audited_at_utc: str
     notes: str = ""
     schema: str = VETTING_SCHEMA
+    policy_version: str = VETTING_POLICY_VERSION
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "schema": self.schema,
+            "policy_version": self.policy_version,
             "tree_sha256": self.tree_sha256,
             "passed": self.passed,
             "files_scanned": list(self.files_scanned),
@@ -241,6 +292,7 @@ class VettingReport:
     files_scanned: tuple[str, ...]
     findings: tuple[VettingFinding, ...]
     allowed_imports: tuple[str, ...] | None = None
+    policy_version: str = VETTING_POLICY_VERSION
 
     @property
     def passed(self) -> bool:
@@ -256,6 +308,7 @@ class VettingReport:
         timestamp = audited_at_utc or dt.datetime.now(dt.timezone.utc).isoformat()
         return VettingReceipt(
             schema=VETTING_SCHEMA,
+            policy_version=self.policy_version,
             tree_sha256=self.tree_sha256,
             passed=self.passed,
             files_scanned=self.files_scanned,
@@ -270,6 +323,7 @@ class VettingReport:
     def to_dict(self) -> dict[str, Any]:
         return {
             "root": self.root,
+            "policy_version": self.policy_version,
             "tree_sha256": self.tree_sha256,
             "passed": self.passed,
             "files_scanned": list(self.files_scanned),
@@ -279,39 +333,128 @@ class VettingReport:
         }
 
 
-def _iter_tree_files(root: Path) -> list[tuple[str, Path]]:
-    """Return sorted (relative_posix_path, absolute_path) pairs for a file or directory."""
-    if not root.exists():
-        raise FileNotFoundError(f"path does not exist: {root}")
-    if root.is_file():
-        return [(root.name, root)]
-    if not root.is_dir():
+@dataclass(frozen=True)
+class _SnapshotEntry:
+    rel_posix: str
+    data: bytes
+    mode: int
+    is_symlink: bool = False
+    symlink_target: str | None = None
+    is_special: bool = False
+
+
+@dataclass(frozen=True)
+class _TreeSnapshot:
+    root: str
+    entries: tuple[_SnapshotEntry, ...]
+    tree_sha256: str
+
+
+def _read_regular_file_once(path: Path) -> tuple[bytes, int]:
+    """Read a regular file's bytes and stat mode in a single non-following open."""
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError(f"expected regular file: {path}")
+        chunks: list[bytes] = []
+        while True:
+            chunk = os.read(fd, 65536)
+            if not chunk:
+                break
+            chunks.append(chunk)
+        return (b"".join(chunks), st.st_mode)
+    finally:
+        os.close(fd)
+
+
+def _capture_tree_snapshot(root: Path) -> _TreeSnapshot:
+    """Read every file in ``root`` once into an immutable snapshot and compute its SHA-256."""
+    try:
+        root_stat = os.lstat(root)
+    except FileNotFoundError:
+        raise FileNotFoundError(f"path does not exist: {root}") from None
+
+    entries: list[_SnapshotEntry] = []
+
+    if stat.S_ISLNK(root_stat.st_mode):
+        entries.append(
+            _SnapshotEntry(
+                rel_posix=root.name,
+                data=b"",
+                mode=root_stat.st_mode,
+                is_symlink=True,
+                symlink_target=os.readlink(root),
+            )
+        )
+    elif stat.S_ISREG(root_stat.st_mode):
+        data, mode = _read_regular_file_once(root)
+        entries.append(_SnapshotEntry(rel_posix=root.name, data=data, mode=mode))
+    elif stat.S_ISDIR(root_stat.st_mode):
+        def _walk(current: Path, rel_prefix: str) -> None:
+            with os.scandir(current) as it:
+                for dirent in it:
+                    rel_posix = f"{rel_prefix}/{dirent.name}" if rel_prefix else dirent.name
+                    if dirent.is_symlink():
+                        st = dirent.stat(follow_symlinks=False)
+                        entries.append(
+                            _SnapshotEntry(
+                                rel_posix=rel_posix,
+                                data=b"",
+                                mode=st.st_mode,
+                                is_symlink=True,
+                                symlink_target=os.readlink(dirent.path),
+                            )
+                        )
+                    elif dirent.is_dir(follow_symlinks=False):
+                        if dirent.name in IGNORED_DIRS:
+                            continue
+                        _walk(Path(dirent.path), rel_posix)
+                    elif dirent.is_file(follow_symlinks=False):
+                        data, mode = _read_regular_file_once(Path(dirent.path))
+                        entries.append(_SnapshotEntry(rel_posix=rel_posix, data=data, mode=mode))
+                    else:
+                        st = dirent.stat(follow_symlinks=False)
+                        entries.append(
+                            _SnapshotEntry(
+                                rel_posix=rel_posix,
+                                data=b"",
+                                mode=st.st_mode,
+                                is_special=True,
+                            )
+                        )
+
+        _walk(root, "")
+    else:
         raise ValueError(f"unsupported path type: {root}")
 
-    entries: list[tuple[str, Path]] = []
-    for path in root.rglob("*"):
-        if not path.is_file():
-            continue
-        rel = path.relative_to(root)
-        if any(part in IGNORED_DIRS for part in rel.parts):
-            continue
-        if path.suffix in IGNORED_SUFFIXES:
-            continue
-        entries.append((rel.as_posix(), path))
-    entries.sort(key=lambda item: item[0])
-    return entries
+    entries.sort(key=lambda item: item.rel_posix)
+    hasher = hashlib.sha256()
+    for entry in entries:
+        if entry.is_symlink:
+            target_bytes = (entry.symlink_target or "").encode("utf-8")
+            header = f"symlink\0{entry.rel_posix}\0{len(target_bytes)}\0".encode("utf-8")
+            hasher.update(header)
+            hasher.update(target_bytes)
+        elif entry.is_special:
+            header = f"special\0{entry.rel_posix}\00\0".encode("utf-8")
+            hasher.update(header)
+        else:
+            header = f"file\0{entry.rel_posix}\0{len(entry.data)}\0".encode("utf-8")
+            hasher.update(header)
+            hasher.update(entry.data)
+
+    return _TreeSnapshot(
+        root=str(root),
+        entries=tuple(entries),
+        tree_sha256=hasher.hexdigest(),
+    )
 
 
 def compute_tree_sha256(root: Path | str) -> str:
     """Compute a deterministic SHA-256 digest over sorted relative paths and file bytes."""
-    root_path = Path(root)
-    hasher = hashlib.sha256()
-    for rel_posix, file_path in _iter_tree_files(root_path):
-        data = file_path.read_bytes()
-        header = f"file\0{rel_posix}\0{len(data)}\0".encode("utf-8")
-        hasher.update(header)
-        hasher.update(data)
-    return hasher.hexdigest()
+    return _capture_tree_snapshot(Path(root)).tree_sha256
 
 
 def _hazard_for_top_module(top_module: str) -> tuple[HazardCategory, str] | None:
@@ -328,14 +471,14 @@ def _hazard_for_top_module(top_module: str) -> tuple[HazardCategory, str] | None
     return None
 
 
-def _open_mode_is_hazardous(call: ast.Call) -> tuple[bool, str]:
-    """Return (is_hazardous, reason) for open(...) or Path.open(...)."""
-    mode_node: ast.expr | None = None
-    is_method = isinstance(call.func, ast.Attribute) and call.func.attr == "open"
-    pos_index = 0 if is_method else 1
+def _open_mode_is_hazardous(call: ast.Call, *, mode_pos_index: int) -> tuple[bool, str]:
+    """Return (is_hazardous, reason) for open/io.open (arg 1) or Path.open (arg 0)."""
+    if any(isinstance(arg, ast.Starred) for arg in call.args[: mode_pos_index + 1]):
+        return (True, "file opened with starred positional arguments")
 
-    if len(call.args) > pos_index:
-        mode_node = call.args[pos_index]
+    mode_node: ast.expr | None = None
+    if len(call.args) > mode_pos_index:
+        mode_node = call.args[mode_pos_index]
     else:
         for kw in call.keywords:
             if kw.arg == "mode":
@@ -343,6 +486,8 @@ def _open_mode_is_hazardous(call: ast.Call) -> tuple[bool, str]:
                 break
 
     if mode_node is None:
+        if any(kw.arg is None for kw in call.keywords):
+            return (True, "file opened with dynamic **kwargs")
         return (False, "")
 
     if isinstance(mode_node, ast.Constant) and isinstance(mode_node.value, str):
@@ -542,8 +687,8 @@ class _HarmlessnessVisitor(ast.NodeVisitor):
                             resolved,
                             f"import-system mutation via '{resolved}'",
                         )
-            elif resolved in {"open", "builtins.open", "io.open"}:
-                hazardous, reason = _open_mode_is_hazardous(node)
+            elif resolved in OPEN_FUNC_MODE_ARG1:
+                hazardous, reason = _open_mode_is_hazardous(node, mode_pos_index=1)
                 if hazardous:
                     self._add(HazardCategory.FILESYSTEM_WRITE, node, resolved, reason)
 
@@ -555,8 +700,8 @@ class _HarmlessnessVisitor(ast.NodeVisitor):
                     f".{node.func.attr}",
                     f"filesystem mutation method '.{node.func.attr}()'",
                 )
-            elif node.func.attr == "open" and resolved not in {"open", "builtins.open", "io.open", "os.open"}:
-                hazardous, reason = _open_mode_is_hazardous(node)
+            elif node.func.attr == "open" and resolved not in OPEN_FUNC_MODE_ARG1 and resolved != "os.open":
+                hazardous, reason = _open_mode_is_hazardous(node, mode_pos_index=0)
                 if hazardous:
                     self._add(HazardCategory.FILESYSTEM_WRITE, node, ".open", reason)
             elif (
@@ -624,44 +769,133 @@ class _HarmlessnessVisitor(ast.NodeVisitor):
         self.generic_visit(node)
 
 
+def _check_non_python_entry(entry: _SnapshotEntry) -> VettingFinding | None:
+    """Reject compiled bytecode, shared objects, shell scripts, and executable non-Python files."""
+    name_lower = Path(entry.rel_posix).name.lower()
+    suffix = Path(entry.rel_posix).suffix.lower()
+    if suffix in DISALLOWED_FILE_SUFFIXES or ".so." in name_lower:
+        return VettingFinding(
+            category=HazardCategory.UNSUPPORTED_FILE,
+            path=entry.rel_posix,
+            line=0,
+            symbol=suffix or name_lower,
+            detail=f"disallowed non-Python executable/binary/bytecode file '{entry.rel_posix}'",
+        )
+    if entry.mode & 0o111:
+        return VettingFinding(
+            category=HazardCategory.UNSUPPORTED_FILE,
+            path=entry.rel_posix,
+            line=0,
+            symbol="executable_file",
+            detail=(
+                f"non-Python file '{entry.rel_posix}' has executable permissions "
+                f"({oct(entry.mode & 0o777)})"
+            ),
+        )
+    if entry.data.startswith(_EXECUTABLE_MAGIC_PREFIXES):
+        return VettingFinding(
+            category=HazardCategory.UNSUPPORTED_FILE,
+            path=entry.rel_posix,
+            line=0,
+            symbol="executable_magic",
+            detail=f"non-Python file '{entry.rel_posix}' has an executable/binary header",
+        )
+    return None
+
+
 def audit_harmlessness(
     root: Path | str,
     *,
     allowed_imports: set[str] | None = None,
 ) -> VettingReport:
-    """Run static AST harmlessness checks across a Python file or directory tree."""
+    """Run static AST harmlessness checks over a single in-memory snapshot of ``root``."""
     root_path = Path(root)
-    tree_sha256 = compute_tree_sha256(root_path)
-    all_files = _iter_tree_files(root_path)
-    py_files = [(rel, path) for rel, path in all_files if path.suffix == ".py"]
+    snapshot = _capture_tree_snapshot(root_path)
 
+    scanned_py_files: list[str] = []
     findings: list[VettingFinding] = []
-    for rel_posix, file_path in py_files:
-        source = file_path.read_text(encoding="utf-8")
-        try:
-            tree = ast.parse(source, filename=rel_posix)
-        except SyntaxError as exc:
+
+    for entry in snapshot.entries:
+        if entry.is_symlink:
             findings.append(
                 VettingFinding(
-                    category=HazardCategory.SYNTAX_ERROR,
-                    path=rel_posix,
-                    line=exc.lineno or 0,
-                    symbol="SyntaxError",
-                    detail=exc.msg or "invalid Python syntax",
+                    category=HazardCategory.SYMLINK,
+                    path=entry.rel_posix,
+                    line=0,
+                    symbol="symlink",
+                    detail=f"symlink '{entry.rel_posix}' -> {entry.symlink_target!r} is disallowed",
                 )
             )
             continue
 
-        visitor = _HarmlessnessVisitor(rel_posix, allowed_imports)
-        visitor.visit(tree)
-        findings.extend(visitor.findings)
+        if entry.is_special:
+            findings.append(
+                VettingFinding(
+                    category=HazardCategory.UNSUPPORTED_FILE,
+                    path=entry.rel_posix,
+                    line=0,
+                    symbol="special_file",
+                    detail=f"non-regular file '{entry.rel_posix}' is disallowed",
+                )
+            )
+            continue
+
+        if Path(entry.rel_posix).suffix == ".py":
+            scanned_py_files.append(entry.rel_posix)
+            try:
+                source = entry.data.decode("utf-8")
+            except UnicodeDecodeError as exc:
+                findings.append(
+                    VettingFinding(
+                        category=HazardCategory.SYNTAX_ERROR,
+                        path=entry.rel_posix,
+                        line=0,
+                        symbol="UnicodeDecodeError",
+                        detail=f"invalid UTF-8 source: {exc.reason}",
+                    )
+                )
+                continue
+
+            try:
+                tree = ast.parse(source, filename=entry.rel_posix)
+            except SyntaxError as exc:
+                findings.append(
+                    VettingFinding(
+                        category=HazardCategory.SYNTAX_ERROR,
+                        path=entry.rel_posix,
+                        line=exc.lineno or 0,
+                        symbol="SyntaxError",
+                        detail=exc.msg or "invalid Python syntax",
+                    )
+                )
+                continue
+
+            visitor = _HarmlessnessVisitor(entry.rel_posix, allowed_imports)
+            visitor.visit(tree)
+            findings.extend(visitor.findings)
+        else:
+            non_py_finding = _check_non_python_entry(entry)
+            if non_py_finding is not None:
+                findings.append(non_py_finding)
+
+    if not scanned_py_files:
+        findings.append(
+            VettingFinding(
+                category=HazardCategory.EMPTY_TREE,
+                path=".",
+                line=0,
+                symbol="empty_tree",
+                detail="no Python source files found to audit",
+            )
+        )
 
     findings.sort(key=lambda item: (item.path, item.line, item.category.value, item.symbol))
     allowed_tuple = tuple(sorted(allowed_imports)) if allowed_imports is not None else None
     return VettingReport(
-        root=str(root_path),
-        tree_sha256=tree_sha256,
-        files_scanned=tuple(rel for rel, _ in py_files),
+        root=snapshot.root,
+        tree_sha256=snapshot.tree_sha256,
+        files_scanned=tuple(scanned_py_files),
         findings=tuple(findings),
         allowed_imports=allowed_tuple,
+        policy_version=VETTING_POLICY_VERSION,
     )

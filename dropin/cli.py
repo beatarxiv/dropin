@@ -7,8 +7,13 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from .swap import parse_swap_spec, run_with_swap
-from .targets import scaffold_target
+from .swap import (
+    SWAP_UNEXERCISED_EXIT_CODE,
+    SwapVerdict,
+    parse_swap_spec,
+    run_with_swap,
+)
+from .targets import activate_target, scaffold_target
 from .vetting import audit_harmlessness
 
 
@@ -39,6 +44,7 @@ def _cmd_audit(args: argparse.Namespace) -> int:
     else:
         status = "PASS" if report.passed else "FAIL"
         print(f"status: {status}")
+        print(f"policy_version: {report.policy_version}")
         print(f"root: {report.root}")
         print(f"tree_sha256: {report.tree_sha256}")
         print(f"files_scanned: {len(report.files_scanned)}")
@@ -75,7 +81,16 @@ def _cmd_swap(raw_args: list[str]) -> int:
         orig, repl = parse_swap_spec(token)
         mappings[orig] = repl
 
-    return run_with_swap(mappings, command)
+    result = run_with_swap(mappings, command)
+    if result.verdict == SwapVerdict.EXERCISED:
+        return 0
+    if result.verdict == SwapVerdict.UNEXERCISED:
+        sys.stderr.write(
+            f"error: swap unexercised (hook_loaded={result.hook_loaded}, "
+            f"unexercised={list(result.unexercised_modules)})\n"
+        )
+        return SWAP_UNEXERCISED_EXIT_CODE
+    return result.exit_code if result.exit_code != 0 else 1
 
 
 def _cmd_target(args: argparse.Namespace) -> int:
@@ -84,8 +99,15 @@ def _cmd_target(args: argparse.Namespace) -> int:
         source=args.source,
         from_kolmolib=args.from_kolmolib,
         targets_root=Path(args.targets_dir),
+        activate=args.activate,
     )
     print(created)
+    return 0
+
+
+def _cmd_activate(args: argparse.Namespace) -> int:
+    spec = activate_target(Path(args.target_dir))
+    print(f"{spec.name}: {spec.status.value}")
     return 0
 
 
@@ -118,7 +140,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Swap mappings followed by '--' and the command to execute.",
     )
 
-    p_target = sub.add_parser("target", help="Scaffold a new target directory under targets/<name>/.")
+    p_target = sub.add_parser("target", help="Scaffold a new draft target directory under targets/<name>/.")
     p_target.add_argument("name", help="Target slug (letters, digits, '-' or '_').")
     p_target.add_argument("--source", required=True, help="Source path or URL for the target library.")
     p_target.add_argument(
@@ -132,6 +154,17 @@ def _build_parser() -> argparse.ArgumentParser:
         default="targets",
         help="Parent directory for targets (default: targets).",
     )
+    p_target.add_argument(
+        "--activate",
+        action="store_true",
+        help="Validate source existence and activate the target immediately.",
+    )
+
+    p_activate = sub.add_parser(
+        "activate",
+        help="Validate layout and source provenance to activate a draft target.",
+    )
+    p_activate.add_argument("target_dir", help="Path to target directory containing target.json.")
     return parser
 
 
@@ -144,7 +177,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ):
         try:
             return _cmd_swap(arg_list[1:])
-        except (ValueError, FileNotFoundError) as exc:
+        except (ValueError, FileNotFoundError, ModuleNotFoundError) as exc:
             sys.stderr.write(f"error: {exc}\n")
             return 2
 
@@ -157,7 +190,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_swap(args.swap_args)
         if args.subcommand == "target":
             return _cmd_target(args)
-    except (ValueError, FileNotFoundError, FileExistsError) as exc:
+        if args.subcommand == "activate":
+            return _cmd_activate(args)
+    except (ValueError, FileNotFoundError, FileExistsError, ModuleNotFoundError) as exc:
         sys.stderr.write(f"error: {exc}\n")
         return 2
     return 2
