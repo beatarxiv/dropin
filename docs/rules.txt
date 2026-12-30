@@ -148,6 +148,9 @@ and scripts with `python3 -m dropin swap <orig>=<replacement> -- <cmd>`:
   modules, resolved file paths, and SHA-256 digests; unexercised swaps
   (such as `python3 -I` or commands that never import the target) fail
   loud with `verdict == "unexercised"` and non-zero exit code.
+- `exercised` means only that the command imported the replacement. The
+  command itself has to check the results. Break a copy on purpose, and
+  make sure that the check fails with it.
 - `<replacement>` may be a local `.py` file, a local package directory
   (with `__init__.py`), or an installed dotted module/package name.
 - Multiple swaps may be combined in one invocation.
