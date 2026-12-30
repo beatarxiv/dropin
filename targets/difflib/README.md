@@ -87,3 +87,7 @@ pytest needs special care with this package. It imports the original `difflib` f
 | `import difflib`, with `typing` already loaded | 2.89 | 4.08 | 1.42 |
 
 The calls take the same time, give or take the noise, or slightly less. The import is slower, because this module needs `typing` and CPython's does not. It happens once per process.
+
+## Related packages
+
+If you need speed, look at compiled replacements: [CyDifflib](https://pypi.org/project/cydifflib/), [cdifflib](https://pypi.org/project/cdifflib/), which covers part of the module, and [similar-rs](https://pypi.org/project/similar-rs/).

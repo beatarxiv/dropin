@@ -103,6 +103,11 @@ TMPDIR=/dev/shm python3 -m pytest -q -rs targets/jmespath
 uv run --no-project --with jmespath==1.1.0 python3 targets/jmespath/benchmark.py
 ```
 
+## Related packages
+
+- [`jmespath-community`](https://pypi.org/project/jmespath-community/) is a fork that extends the query language, with 41 functions instead of 26. It uses the same import name. Version 1.1.3 has no type annotations. It still imports `inspect`, and it still returns the list stored in the cached expression.
+- [`types-jmespath`](https://pypi.org/project/types-jmespath/) gives type checkers the types of the original without changing it. Compared with these stubs, mypy's `stubtest` finds nothing missing from this copy and no signature that differs.
+
 ## Credits
 
 James Saryerwinnie wrote `jmespath` with other contributors. It is copyright Amazon.com, Inc. or its affiliates, under the MIT License. bwright1558 reported issue 318, frankiethekneeman wrote pull request 359, and mrry reported issue 291.
