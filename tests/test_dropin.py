@@ -33,6 +33,7 @@ from dropin import (
     run_difflib_consumer_suite,
     run_with_swap,
     scaffold_target,
+    verify_doctest_udiff,
     verify_target,
 )
 from dropin.swap import SWAP_STAGE_PREFIX
@@ -792,35 +793,28 @@ def test_exports_share_an_index_and_hide_local_paths(tmp_path: Path) -> None:
     assert leaks == []
 
 
-def test_difflib_core_consumer_verification_and_negative_controls() -> None:
+def test_difflib_consumer_checks_and_negative_controls(tmp_path: Path) -> None:
     repo_root = Path(__file__).resolve().parent.parent
-    difflib_core = (
-        repo_root.parent
-        / "kolmolib"
-        / "libraries"
-        / "difflib_core"
-        / "archive"
-        / "gen1_compressed"
-        / "difflib_core.py"
-    )
-    assert difflib_core.is_file(), f"expected difflib_core candidate at {difflib_core}"
-    expected_sha256 = hashlib.sha256(difflib_core.read_bytes()).hexdigest()
+    difflib_src = repo_root / "targets" / "difflib" / "src" / "difflib"
 
-    suite = run_difflib_consumer_suite(difflib_core)
-
+    suite = run_difflib_consumer_suite(difflib_src)
+    assert suite.doctest_udiff_check.passed is True
     assert suite.unittest_check.passed is True
-    assert suite.unittest_check.swap_result.verdict == SwapVerdict.EXERCISED
-    assert suite.unittest_check.swap_result.hook_loaded is True
-    assert suite.unittest_check.swap_result.exercised_modules == ("difflib",)
-    swapped_difflib = suite.unittest_check.swap_result.swapped_modules["difflib"]
-    assert swapped_difflib.resolved_file == str(difflib_core.resolve())
-    assert swapped_difflib.sha256 == expected_sha256
+    swap = suite.unittest_check.swap_result
+    assert swap.verdict == SwapVerdict.EXERCISED
+    assert swap.exercised_modules == ("difflib",)
+    init_file = difflib_src / "__init__.py"
+    assert swap.swapped_modules["difflib"].resolved_file == str(init_file)
+    assert swap.swapped_modules["difflib"].sha256 == hashlib.sha256(init_file.read_bytes()).hexdigest()
 
-    assert suite.doctest_udiff_check.passed is False
-    assert suite.doctest_udiff_check.error_type == "AttributeError"
-    assert suite.doctest_udiff_check.missing_symbol == "unified_diff"
-    assert suite.doctest_udiff_check.swap_result.hook_loaded is True
-    assert "difflib" in suite.doctest_udiff_check.swap_result.exercised_modules
+    # A replacement that lacks part of the API is caught, and the missing name is reported.
+    partial = tmp_path / "partial_difflib.py"
+    partial.write_text("def ndiff(a, b):\n    return []\n", encoding="utf-8")
+    incomplete = verify_doctest_udiff(partial)
+    assert incomplete.passed is False
+    assert incomplete.error_type == "AttributeError"
+    assert incomplete.missing_symbol == "unified_diff"
+    assert incomplete.swap_result.exercised_modules == ("difflib",)
 
     assert suite.broken_ndiff_control.passed is False
     assert suite.broken_ndiff_control.swap_result.verdict == SwapVerdict.FAILED

@@ -60,6 +60,15 @@ python3 -m dropin export targets/mdurl --out /dev/shm/dropin-packages
 TMPDIR=/dev/shm python3 -m pytest -q tests
 ```
 
+## Targets
+
+`python3 -m dropin verify targets/<name>` reproduces these results.
+
+| Target | Replaces | Upstream tests | Added tests | Tried with |
+| --- | --- | --- | --- | --- |
+| [`difflib`](targets/difflib/README.md) | `difflib` of CPython 3.13.15 | 37/37 | 13/13 | unittest, doctest, pytest, mypy, textual |
+| [`mdurl`](targets/mdurl/README.md) | `mdurl` 0.1.2 | 66/66 | 16/16 | markdown-it-py, mdit-py-plugins, rich, textual ([separate report](targets/mdurl/REPORT.md)) |
+
 ## First Real-World PyPI Target Pilot: `mdurl`
 
 [`targets/mdurl/`](targets/mdurl/REPORT.md) is the first active PyPI target pilot (full API drop-in for `mdurl==0.1.2`, MIT):

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "difflib"
+version = "3.13.15"
+description = "Vetted pure-Python drop-in replacement for the difflib of CPython 3.13.15"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "PSF-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "The CPython contributors"}]
+maintainers = [{name = "Alexander Richard Towell", email = "lex@metafunctor.com"}]
+dependencies = []
+
+[project.urls]
+Upstream = "https://github.com/python/cpython/blob/v3.13.15/Lib/difflib.py"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+difflib = ["py.typed"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

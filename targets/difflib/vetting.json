@@ -1,0 +1,24 @@
+{
+  "schema": "dropin-vetting/1",
+  "policy_version": "dropin-policy/3",
+  "harmlessness_profile": "pure",
+  "tree_sha256": "89458cbf9c9750e8f7331747cafdc8a3fd56c24a6a85417b999643b4f932c9ad",
+  "passed": true,
+  "files_scanned": [
+    "difflib/__init__.py"
+  ],
+  "finding_count": 0,
+  "findings": [],
+  "allowed_imports": [
+    "__future__",
+    "collections",
+    "heapq",
+    "itertools",
+    "re",
+    "types",
+    "typing"
+  ],
+  "auditor": "Shannon (claude), Alex Towell's AI agent",
+  "audited_at_utc": "2026-12-30T11:46:31.835963+00:00",
+  "notes": "The automatic audit has no findings. The agent that wrote the code and a second agent that reviewed it each read src/ in full. No person has reviewed it yet."
+}

@@ -1,0 +1,80 @@
+{
+  "schema": "dropin-target/1",
+  "name": "difflib",
+  "package_name": "difflib",
+  "source": "https://github.com/python/cpython/blob/v3.13.15/Lib/difflib.py",
+  "oracle": "CPython 3.13.15 difflib (Lib/difflib.py and Lib/test/test_difflib.py at tag v3.13.15)",
+  "upstream_version": "3.13.15",
+  "license": "PSF-2.0",
+  "harmlessness_profile": "pure",
+  "allowed_imports": [
+    "__future__",
+    "collections",
+    "heapq",
+    "itertools",
+    "re",
+    "types",
+    "typing"
+  ],
+  "swap_checks": [
+    {
+      "name": "unittest assertMultiLineEqual (ndiff)",
+      "mappings": {
+        "difflib": "src/difflib"
+      },
+      "command": [
+        "{python}",
+        "-c",
+        "import unittest\ncase = unittest.TestCase()\nwith case.assertRaises(AssertionError) as caught:\n    case.assertMultiLineEqual('one\\ntwo\\n', 'one\\ntoo\\n')\nmessage = str(caught.exception)\nassert message.endswith('  one\\n- two\\n?  ^\\n+ too\\n?  ^\\n'), message"
+      ]
+    },
+    {
+      "name": "doctest output_difference (unified_diff, context_diff, ndiff)",
+      "mappings": {
+        "difflib": "src/difflib"
+      },
+      "command": [
+        "{python}",
+        "-c",
+        "import doctest\nfrom doctest import REPORT_CDIFF, REPORT_NDIFF, REPORT_UDIFF\nexample = doctest.Example('', 'a\\nb\\nc\\n')\ndef report(flag):\n    text = doctest.OutputChecker().output_difference(example, 'a\\nB\\nc\\n', flag)\n    return [line[4:] for line in text.splitlines()[1:]]\nassert report(REPORT_UDIFF) == ['@@ -1,3 +1,3 @@', ' a', '-b', '+B', ' c']\nassert report(REPORT_CDIFF) == ['*' * 15, '*** 1,3 ****', '  a', '! b', '  c', '--- 1,3 ----', '  a', '! B', '  c']\nassert report(REPORT_NDIFF) == ['  a', '- b', '+ B', '  c']"
+      ]
+    },
+    {
+      "name": "pytest explains a failed comparison of texts (ndiff)",
+      "mappings": {
+        "difflib": "src/difflib"
+      },
+      "command": [
+        "{python}",
+        "-c",
+        "import contextlib, io, pathlib, pytest, tempfile\ntest = \"def test(): assert 'one color'.replace(' ', chr(10)) == 'one colour'.replace(' ', chr(10))\"\nwith tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:\n    path = pathlib.Path(folder, 'test_text.py')\n    path.write_text(test)\n    pytest.main(['-p', 'no:cacheprovider', str(path)])\nshown = [line[1:].strip() for line in output.getvalue().splitlines() if line.startswith('E ')]\nassert shown[-4:] == ['one', '- colour', '?     -', '+ color'], shown"
+      ]
+    },
+    {
+      "name": "mypy best_matches (SequenceMatcher)",
+      "mappings": {
+        "difflib": "src/difflib"
+      },
+      "command": [
+        "{python}",
+        "-c",
+        "from mypy.messages import best_matches\nmatches = best_matches('apend', ['append', 'extend', 'pop', 'clear'], 3)\nassert matches == ['append'], matches"
+      ]
+    },
+    {
+      "name": "textual suggestions (get_close_matches)",
+      "mappings": {
+        "difflib": "src/difflib"
+      },
+      "command": [
+        "{python}",
+        "-c",
+        "from textual.suggestions import get_suggestion, get_suggestions\nassert get_suggestion('redu', ['yellow', 'red']) == 'red'\nassert get_suggestions('appel', ['ape', 'apple', 'peach'], 2) == ['apple', 'ape']"
+      ]
+    }
+  ],
+  "from_kolmolib": "difflib_core",
+  "kolmolib_path": "../kolmolib/libraries/difflib_core/",
+  "created_at_utc": "2026-12-30T11:07:19.630525+00:00",
+  "status": "active"
+}
