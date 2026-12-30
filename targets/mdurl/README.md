@@ -15,6 +15,7 @@ Clean, stdlib-only, zero-`urllib` drop-in replacement for PyPI [`mdurl==0.1.2`](
 - `upstream_tests/`: frozen ground-truth behavioral contract suite for `mdurl==0.1.2` (66 tests)
 - `added_tests/`: public-contract security, idempotency, round-trip, and edge-case tests (16 tests; 3/3 seeded faults caught)
 - `waivers.json`: `[]` (zero waivers required)
+- `LICENSE`: upstream's license text from tag `0.1.2`, copied verbatim (includes the Joyent notice for `parse`)
 - `consumer_report.py`: reproduces the 4-consumer `dropin swap` matrix (`markdown-it-py`, `mdit-py-plugins`, `rich`, `textual`), negative controls, seeded-fault checks, and fresh-process speed/`tracemalloc` benchmarks
 
 ## Workflow
@@ -24,4 +25,5 @@ python3 -m dropin audit targets/mdurl/src --allow-imports __future__,collections
 TMPDIR=/dev/shm python3 -m dropin swap mdurl=targets/mdurl/src/mdurl -- \
     python3 -m pytest -q targets/mdurl/upstream_tests targets/mdurl/added_tests
 TMPDIR=/dev/shm python3 targets/mdurl/consumer_report.py
+python3 -m dropin export targets/mdurl --out /dev/shm/dropin-packages
 ```
