@@ -1,0 +1,80 @@
+{
+  "schema": "dropin-target/1",
+  "name": "jmespath",
+  "package_name": "jmespath",
+  "source": "https://github.com/jmespath/jmespath.py/tree/1.1.0",
+  "oracle": "jmespath==1.1.0",
+  "upstream_version": "1.1.0",
+  "license": "MIT",
+  "harmlessness_profile": "pure",
+  "allowed_imports": [
+    "__future__",
+    "collections",
+    "itertools",
+    "json",
+    "math",
+    "numbers",
+    "operator",
+    "string",
+    "types",
+    "typing",
+    "warnings"
+  ],
+  "swap_checks": [
+    {
+      "name": "botocore-paginator",
+      "mappings": {
+        "jmespath": "src/jmespath"
+      },
+      "command": [
+        "uv",
+        "run",
+        "--no-project",
+        "--offline",
+        "--with",
+        "botocore==1.44.23",
+        "python3",
+        "swap_checks/botocore_checks.py",
+        "paginator"
+      ]
+    },
+    {
+      "name": "botocore-waiter",
+      "mappings": {
+        "jmespath": "src/jmespath"
+      },
+      "command": [
+        "uv",
+        "run",
+        "--no-project",
+        "--offline",
+        "--with",
+        "botocore==1.44.23",
+        "python3",
+        "swap_checks/botocore_checks.py",
+        "waiter"
+      ]
+    },
+    {
+      "name": "botocore-endpoint",
+      "mappings": {
+        "jmespath": "src/jmespath"
+      },
+      "command": [
+        "uv",
+        "run",
+        "--no-project",
+        "--offline",
+        "--with",
+        "botocore==1.44.23",
+        "python3",
+        "swap_checks/botocore_checks.py",
+        "endpoint"
+      ]
+    }
+  ],
+  "from_kolmolib": null,
+  "kolmolib_path": null,
+  "created_at_utc": "2026-12-30T11:14:24.354470+00:00",
+  "status": "active"
+}

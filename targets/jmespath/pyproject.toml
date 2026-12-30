@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jmespath"
+version = "1.1.0"
+description = "Typed, pure-Python drop-in replacement for jmespath 1.1.0"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "James Saryerwinnie", email = "js@jamesls.com"}]
+maintainers = [{name = "Alexander Richard Towell", email = "lex@metafunctor.com"}]
+dependencies = []
+
+[project.urls]
+Upstream = "https://github.com/jmespath/jmespath.py/tree/1.1.0"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+jmespath = ["py.typed"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

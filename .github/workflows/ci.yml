@@ -17,7 +17,10 @@ jobs:
 
       # The targets' swap checks run these packages and compare their output, so they are pinned.
       - name: Install test dependencies
-        run: python3 -m pip install --upgrade pip pytest==9.2.0 mdurl==0.1.2 mypy==2.4.1 textual==8.2.8
+        run: |
+          python3 -m pip install --upgrade pip pytest==9.2.0 mdurl==0.1.2 mypy==2.4.1 textual==8.2.8 uv==0.14.0
+          # jmespath's checks run botocore offline, from uv's cache.
+          uv run --no-project --with botocore==1.44.23 python3 -c pass
 
       - name: Run core dropin test suite
         run: TMPDIR=/dev/shm python3 -m pytest -q tests

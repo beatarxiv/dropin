@@ -1,0 +1,35 @@
+{
+  "schema": "dropin-vetting/1",
+  "policy_version": "dropin-policy/3",
+  "harmlessness_profile": "pure",
+  "tree_sha256": "d27e0e07ef21bcccfb80278bbe689f743e30c81f5a90f54309f8e39d001ae0b1",
+  "passed": true,
+  "files_scanned": [
+    "jmespath/__init__.py",
+    "jmespath/ast.py",
+    "jmespath/compat.py",
+    "jmespath/exceptions.py",
+    "jmespath/functions.py",
+    "jmespath/lexer.py",
+    "jmespath/parser.py",
+    "jmespath/visitor.py"
+  ],
+  "finding_count": 0,
+  "findings": [],
+  "allowed_imports": [
+    "__future__",
+    "collections",
+    "itertools",
+    "json",
+    "math",
+    "numbers",
+    "operator",
+    "string",
+    "types",
+    "typing",
+    "warnings"
+  ],
+  "auditor": "Shannon (claude), Alex Towell's AI agent",
+  "audited_at_utc": "2026-12-30T11:54:05.464778+00:00",
+  "notes": "The automatic audit has no findings. The agent that wrote the code and a second agent that reviewed it each read src/ in full. No person has reviewed it yet."
+}

@@ -1,0 +1,233 @@
+{
+  "schema": "dropin-status/1",
+  "target": "jmespath",
+  "package_name": "jmespath",
+  "harmlessness_profile": "pure",
+  "verified_at_utc": "2026-12-30T11:54:08.850679+00:00",
+  "passed": true,
+  "vetting": {
+    "passed": true,
+    "harmlessness_profile": "pure",
+    "policy_version": "dropin-policy/3",
+    "tree_sha256": "d27e0e07ef21bcccfb80278bbe689f743e30c81f5a90f54309f8e39d001ae0b1",
+    "files_scanned": [
+      "jmespath/__init__.py",
+      "jmespath/ast.py",
+      "jmespath/compat.py",
+      "jmespath/exceptions.py",
+      "jmespath/functions.py",
+      "jmespath/lexer.py",
+      "jmespath/parser.py",
+      "jmespath/visitor.py"
+    ],
+    "finding_count": 0,
+    "findings": [],
+    "allowed_imports": [
+      "__future__",
+      "collections",
+      "itertools",
+      "json",
+      "math",
+      "numbers",
+      "operator",
+      "string",
+      "types",
+      "typing",
+      "warnings"
+    ],
+    "receipt_present": true,
+    "receipt_matches": true,
+    "receipt_detail": "vetting.json matches live tree_sha256 with passed=true"
+  },
+  "upstream": {
+    "total": 992,
+    "unmodified_passed": 991,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "exit_code": 0,
+    "waived_failed": [],
+    "unwaived_failed": [],
+    "invalid_waivers": [],
+    "unused_waivers": [],
+    "passed": true
+  },
+  "added": {
+    "total": 14,
+    "passed": 14,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "failed_tests": [],
+    "error_tests": [],
+    "skipped_tests": [],
+    "ok": true
+  },
+  "swap_checks": [
+    {
+      "name": "botocore-paginator",
+      "passed": true,
+      "verdict": "exercised",
+      "exit_code": 0,
+      "hook_loaded": true,
+      "exercised_modules": [
+        "jmespath"
+      ],
+      "unexercised_modules": [],
+      "swapped_modules": {
+        "jmespath.ast": {
+          "name": "jmespath.ast",
+          "resolved_file": "targets/jmespath/src/jmespath/ast.py",
+          "sha256": "9668ccadccc64b19cde8a837bb7b3b9974736f4c066491834747d072780e5058"
+        },
+        "jmespath": {
+          "name": "jmespath",
+          "resolved_file": "targets/jmespath/src/jmespath/__init__.py",
+          "sha256": "ec44fcc01daaab78f402f7a6e0708637e893248a37aa85a9bc807b44a0629845"
+        },
+        "jmespath.compat": {
+          "name": "jmespath.compat",
+          "resolved_file": "targets/jmespath/src/jmespath/compat.py",
+          "sha256": "e4388b613683d4b281bd0f3472bbb024069a9403b62dd72c9d38a8eb3bd7d8ad"
+        },
+        "jmespath.exceptions": {
+          "name": "jmespath.exceptions",
+          "resolved_file": "targets/jmespath/src/jmespath/exceptions.py",
+          "sha256": "89edd16657bc9ea51314a971788a82a903c5ec54bba148fe934a9caa87ba038b"
+        },
+        "jmespath.functions": {
+          "name": "jmespath.functions",
+          "resolved_file": "targets/jmespath/src/jmespath/functions.py",
+          "sha256": "6ee59145d3410f81cb327269492d0d8b515c4af2e4bcb50aee6895d3cc976efc"
+        },
+        "jmespath.lexer": {
+          "name": "jmespath.lexer",
+          "resolved_file": "targets/jmespath/src/jmespath/lexer.py",
+          "sha256": "443e833bfaa49ba829f1ccdcb33acb541227d39013f96242e6826aee1e1e9aa3"
+        },
+        "jmespath.visitor": {
+          "name": "jmespath.visitor",
+          "resolved_file": "targets/jmespath/src/jmespath/visitor.py",
+          "sha256": "daa46be6a04b2d71a5dae2ba63026175e84120c69975ce6e46c9796c3cb726d4"
+        },
+        "jmespath.parser": {
+          "name": "jmespath.parser",
+          "resolved_file": "targets/jmespath/src/jmespath/parser.py",
+          "sha256": "39af207b30bb62fc93542ea98822fef56b4d88ccff65d865b6661e47f9ce1c7a"
+        }
+      },
+      "detail": "swap exercised and command exited 0"
+    },
+    {
+      "name": "botocore-waiter",
+      "passed": true,
+      "verdict": "exercised",
+      "exit_code": 0,
+      "hook_loaded": true,
+      "exercised_modules": [
+        "jmespath"
+      ],
+      "unexercised_modules": [],
+      "swapped_modules": {
+        "jmespath.ast": {
+          "name": "jmespath.ast",
+          "resolved_file": "targets/jmespath/src/jmespath/ast.py",
+          "sha256": "9668ccadccc64b19cde8a837bb7b3b9974736f4c066491834747d072780e5058"
+        },
+        "jmespath": {
+          "name": "jmespath",
+          "resolved_file": "targets/jmespath/src/jmespath/__init__.py",
+          "sha256": "ec44fcc01daaab78f402f7a6e0708637e893248a37aa85a9bc807b44a0629845"
+        },
+        "jmespath.compat": {
+          "name": "jmespath.compat",
+          "resolved_file": "targets/jmespath/src/jmespath/compat.py",
+          "sha256": "e4388b613683d4b281bd0f3472bbb024069a9403b62dd72c9d38a8eb3bd7d8ad"
+        },
+        "jmespath.exceptions": {
+          "name": "jmespath.exceptions",
+          "resolved_file": "targets/jmespath/src/jmespath/exceptions.py",
+          "sha256": "89edd16657bc9ea51314a971788a82a903c5ec54bba148fe934a9caa87ba038b"
+        },
+        "jmespath.functions": {
+          "name": "jmespath.functions",
+          "resolved_file": "targets/jmespath/src/jmespath/functions.py",
+          "sha256": "6ee59145d3410f81cb327269492d0d8b515c4af2e4bcb50aee6895d3cc976efc"
+        },
+        "jmespath.lexer": {
+          "name": "jmespath.lexer",
+          "resolved_file": "targets/jmespath/src/jmespath/lexer.py",
+          "sha256": "443e833bfaa49ba829f1ccdcb33acb541227d39013f96242e6826aee1e1e9aa3"
+        },
+        "jmespath.visitor": {
+          "name": "jmespath.visitor",
+          "resolved_file": "targets/jmespath/src/jmespath/visitor.py",
+          "sha256": "daa46be6a04b2d71a5dae2ba63026175e84120c69975ce6e46c9796c3cb726d4"
+        },
+        "jmespath.parser": {
+          "name": "jmespath.parser",
+          "resolved_file": "targets/jmespath/src/jmespath/parser.py",
+          "sha256": "39af207b30bb62fc93542ea98822fef56b4d88ccff65d865b6661e47f9ce1c7a"
+        }
+      },
+      "detail": "swap exercised and command exited 0"
+    },
+    {
+      "name": "botocore-endpoint",
+      "passed": true,
+      "verdict": "exercised",
+      "exit_code": 0,
+      "hook_loaded": true,
+      "exercised_modules": [
+        "jmespath"
+      ],
+      "unexercised_modules": [],
+      "swapped_modules": {
+        "jmespath.ast": {
+          "name": "jmespath.ast",
+          "resolved_file": "targets/jmespath/src/jmespath/ast.py",
+          "sha256": "9668ccadccc64b19cde8a837bb7b3b9974736f4c066491834747d072780e5058"
+        },
+        "jmespath": {
+          "name": "jmespath",
+          "resolved_file": "targets/jmespath/src/jmespath/__init__.py",
+          "sha256": "ec44fcc01daaab78f402f7a6e0708637e893248a37aa85a9bc807b44a0629845"
+        },
+        "jmespath.compat": {
+          "name": "jmespath.compat",
+          "resolved_file": "targets/jmespath/src/jmespath/compat.py",
+          "sha256": "e4388b613683d4b281bd0f3472bbb024069a9403b62dd72c9d38a8eb3bd7d8ad"
+        },
+        "jmespath.exceptions": {
+          "name": "jmespath.exceptions",
+          "resolved_file": "targets/jmespath/src/jmespath/exceptions.py",
+          "sha256": "89edd16657bc9ea51314a971788a82a903c5ec54bba148fe934a9caa87ba038b"
+        },
+        "jmespath.functions": {
+          "name": "jmespath.functions",
+          "resolved_file": "targets/jmespath/src/jmespath/functions.py",
+          "sha256": "6ee59145d3410f81cb327269492d0d8b515c4af2e4bcb50aee6895d3cc976efc"
+        },
+        "jmespath.lexer": {
+          "name": "jmespath.lexer",
+          "resolved_file": "targets/jmespath/src/jmespath/lexer.py",
+          "sha256": "443e833bfaa49ba829f1ccdcb33acb541227d39013f96242e6826aee1e1e9aa3"
+        },
+        "jmespath.visitor": {
+          "name": "jmespath.visitor",
+          "resolved_file": "targets/jmespath/src/jmespath/visitor.py",
+          "sha256": "daa46be6a04b2d71a5dae2ba63026175e84120c69975ce6e46c9796c3cb726d4"
+        },
+        "jmespath.parser": {
+          "name": "jmespath.parser",
+          "resolved_file": "targets/jmespath/src/jmespath/parser.py",
+          "sha256": "39af207b30bb62fc93542ea98822fef56b4d88ccff65d865b6661e47f9ce1c7a"
+        }
+      },
+      "detail": "swap exercised and command exited 0"
+    }
+  ],
+  "swap_checks_skipped": false,
+  "failure_reasons": []
+}

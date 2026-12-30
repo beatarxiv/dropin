@@ -67,6 +67,7 @@ TMPDIR=/dev/shm python3 -m pytest -q tests
 | Target | Replaces | Upstream tests | Added tests | Tried with |
 | --- | --- | --- | --- | --- |
 | [`difflib`](targets/difflib/README.md) | `difflib` of CPython 3.13.15 | 37/37 | 13/13 | unittest, doctest, pytest, mypy, textual |
+| [`jmespath`](targets/jmespath/README.md) | `jmespath` 1.1.0 | 991/992, 1 skipped | 14/14 | botocore's paginators, waiters and DynamoDB endpoints |
 | [`mdurl`](targets/mdurl/README.md) | `mdurl` 0.1.2 | 66/66 | 16/16 | markdown-it-py, mdit-py-plugins, rich, textual ([separate report](targets/mdurl/REPORT.md)) |
 
 ## First Real-World PyPI Target Pilot: `mdurl`
