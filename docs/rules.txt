@@ -28,7 +28,9 @@ Python package (`pyproject.toml`, `src/<pkg>/`, `tests/upstream/`,
 `tests/added/`, `target.json`, `waivers.json`, `README.md`) so plain
 `pytest` and `pip install -e .` work out of the box. Copy upstream's
 license text into the target as `LICENSE`, verbatim, and record its SPDX
-expression as `license` in `target.json`.
+expression as `license` in `target.json`. Some licenses, such as PSF-2.0,
+also ask for a summary of your changes. Put that in `NOTICE`, which is
+exported with the package. The target's own `README.md` is not.
 
 Coordinate work through normal GitHub Issues and Pull Requests (`Fixes #N`).
 
@@ -159,7 +161,8 @@ and scripts with `python3 -m dropin swap <orig>=<replacement> -- <cmd>`:
   `tests/added/` via structured JUnit XML (in `/dev/shm`, cleaned up in
   `finally`), validates `waivers.json`, runs configured `swap_checks`,
   and emits a typed `dropin-status/1` report (`--json`, `--write-vetting`,
-  `--write-status`).
+  `--write-status`). It counts skipped tests, and it fails if no upstream
+  test passed.
 - `python3 -m dropin export <target_dir> --out <dir>` writes
   `<dir>/packages/dropin-<name>/` and updates `<dir>/INDEX.json`
   (`dropin-packages-index/1`). It refuses, with a typed reason and exit

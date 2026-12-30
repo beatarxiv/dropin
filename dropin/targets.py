@@ -378,6 +378,28 @@ def render_target_pyproject(
     return "\n".join(lines) + "\n"
 
 
+# pytest and its plugins may import the module under test before they read `pythonpath` from
+# pyproject.toml. Without this file, a plain `pytest` run would then test that other copy.
+_TEST_CONFTEST = '''\
+"""Make every test use the {package} in ``src/``, even if pytest has imported another one."""
+
+import importlib
+import sys
+from pathlib import Path
+
+PACKAGE = "{package}"
+SRC = Path(__file__).resolve().parents[1] / "src"
+
+for name in [name for name in sys.modules if name.split(".")[0] == PACKAGE]:
+    del sys.modules[name]
+sys.path.insert(0, str(SRC))
+
+module = importlib.import_module(PACKAGE)
+if SRC not in Path(module.__file__ or "").resolve().parents:
+    raise ImportError(f"the tests would use {{module.__file__}} instead of {{SRC}}")
+'''
+
+
 def _is_url(source: str) -> bool:
     return bool(_URL_SCHEME_RE.match(source))
 
@@ -495,6 +517,9 @@ def scaffold_target(
     )
     (target_dir / "tests" / "upstream").mkdir(parents=True, exist_ok=False)
     (target_dir / "tests" / "added").mkdir(parents=True, exist_ok=False)
+    (target_dir / "tests" / "conftest.py").write_text(
+        _TEST_CONFTEST.format(package=resolved_pkg), encoding="utf-8"
+    )
 
     (target_dir / "pyproject.toml").write_text(render_target_pyproject(spec), encoding="utf-8")
     (target_dir / "waivers.json").write_text(WaiversFile().to_json(), encoding="utf-8")
@@ -524,6 +549,7 @@ def scaffold_target(
         f"## Layout\n\n"
         f"- `pyproject.toml`: standalone PEP 621 package (`pip install -e .` and plain `pytest` work out of the box)\n"
         f"- `src/{spec.package_name}/`: candidate pure-Python drop-in implementation\n"
+        f"- `tests/conftest.py`: makes every test use the copy in `src/`\n"
         f"- `tests/upstream/`: frozen upstream ground-truth test suite\n"
         f"- `tests/added/`: behavioral, property, and breaker regression tests (freely prunable)\n"
         f"- `waivers.json`: explicit audited waivers (`dropin-waivers/1`) for non-contractual upstream tests\n"

@@ -307,17 +307,18 @@ def test_targets_scaffold_normal_github_layout_and_activation(tmp_path: Path) ->
         )
     assert not (targets_dir / "never_created").exists()
 
-    # Existing source activates cleanly and plain pytest works out of the box.
+    # Existing source activates cleanly and plain pytest works out of the box. pytest imports the
+    # standard library's difflib before it reads the target's settings, and must not test that one.
     real_source = tmp_path / "real_source"
     real_source.mkdir()
     (real_source / "mod.py").write_text("X = 1\n", encoding="utf-8")
-    valid_dir = scaffold_target("demo_valid", source=str(real_source), targets_root=targets_dir)
-    (valid_dir / "src" / "demo_valid" / "__init__.py").write_text(
+    valid_dir = scaffold_target("difflib", source=str(real_source), targets_root=targets_dir)
+    (valid_dir / "src" / "difflib" / "__init__.py").write_text(
         "def inc(n: int) -> int:\n    return n + 1\n",
         encoding="utf-8",
     )
     (valid_dir / "tests" / "upstream" / "test_basic.py").write_text(
-        "import demo_valid\n\ndef test_inc():\n    assert demo_valid.inc(2) == 3\n",
+        "import difflib\n\ndef test_inc():\n    assert difflib.inc(2) == 3\n",
         encoding="utf-8",
     )
     activated = activate_target(valid_dir)
@@ -609,7 +610,9 @@ def test_verify_target_junit_waivers_and_swap(tmp_path: Path) -> None:
     assert passing_report.upstream.unmodified_passed == 1
     assert passing_report.upstream.waived_failed == ("tests/upstream/test_calc.py::test_private_detail",)
     assert passing_report.upstream.unwaived_failed == ()
-    assert json.loads((tdir / "status.json").read_text(encoding="utf-8"))["passed"] is True
+    status_text = (tdir / "status.json").read_text(encoding="utf-8")
+    assert json.loads(status_text)["passed"] is True
+    assert str(tmp_path) not in status_text
 
     # 4. A receipt issued under older audit rules does not vouch for the current ones.
     issued = json.loads((tdir / "vetting.json").read_text(encoding="utf-8"))
@@ -629,6 +632,17 @@ def test_verify_target_junit_waivers_and_swap(tmp_path: Path) -> None:
     assert stale_report.passed is False
     assert stale_report.vetting.receipt_matches is False
     assert stale_report.swap_checks_skipped is True
+
+    # 6. A suite in which every test skips proves nothing.
+    (tdir / "waivers.json").write_text(
+        json.dumps({"schema": WAIVERS_SCHEMA, "waivers": []}), encoding="utf-8"
+    )
+    (tdir / "tests" / "upstream" / "test_calc.py").write_text(
+        "import pytest\n\n@pytest.mark.skip\ndef test_mean():\n    pass\n", encoding="utf-8"
+    )
+    skipped_report = verify_target(tdir, skip_swap=True, write_vetting=True)
+    assert skipped_report.upstream.skipped == skipped_report.upstream.total == 1
+    assert skipped_report.passed is False
 
 
 def _vet(target: Path) -> None:

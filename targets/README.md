@@ -8,10 +8,12 @@ Each target under `targets/<name>/` is a **normal PEP 621 Python package** so pl
 targets/<name>/
   pyproject.toml        # PEP 621 package (src/ layout, dependencies = [], pytest config)
   LICENSE               # upstream's license text, copied verbatim (required by dropin export)
+  NOTICE                # optional; exported too. Summarize your changes here if the license asks for it, as PSF-2.0 does
   target.json           # schema "dropin-target/1" (package_name, source, oracle, upstream_version, license, pure profile, allowed_imports, swap_checks)
   waivers.json          # schema "dropin-waivers/1" (explicit audited waivers for non-contractual upstream tests)
   README.md             # target overview, provenance, and verify/swap/export commands
   src/<package_name>/   # candidate pure-Python drop-in source tree
+  tests/conftest.py     # makes every test use the copy in src/, since pytest may have imported another one already
   tests/upstream/       # frozen upstream ground-truth test suite
   tests/added/          # freely prunable behavioral, property, and breaker regression tests
   vetting.json          # digest-pinned dropin-vetting/1 receipt (generated via dropin audit / verify --write-vetting)

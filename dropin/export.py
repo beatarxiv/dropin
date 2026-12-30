@@ -26,6 +26,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from .local_paths import HOME_DIR_RE, scrub_local_paths
 from .targets import (
     MAINTAINER_EMAIL,
     MAINTAINER_NAME,
@@ -49,9 +50,6 @@ UNPINNED_REF = "<pinned-sha>"
 
 _LICENSE_PREFIXES = ("LICENSE", "LICENCE", "COPYING")
 _DISTRIBUTION_NAME_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?")
-_PATH_START = r"(?<![\w.~-])"
-_HOME_DIR_RE = re.compile(_PATH_START + r"/(?:home|Users)/[\w.-]+")
-_TEMP_DIR_RE = re.compile(_PATH_START + r"/(?:tmp|var/tmp|dev/shm)/[\w.-]+")
 
 
 class ExportFailureReason(str, Enum):
@@ -297,22 +295,11 @@ def _write_index(
     partial.replace(index_path)
 
 
-def _scrub_local_paths(text: str, *, target_root: Path, target_name: str) -> str:
-    """Make workshop paths relative, and hide home and temporary directory names."""
-    replacements = [(str(target_root), f"targets/{target_name}")]
-    repo_root = target_root.parent.parent
-    if target_root.parent.name == "targets" and repo_root.name:
-        replacements.append((f"{repo_root}/", ""))
-    for local, public in replacements:
-        text = re.sub(_PATH_START + re.escape(local), public, text)
-    return _TEMP_DIR_RE.sub("$TMPDIR", _HOME_DIR_RE.sub("~", text))
-
-
 def _require_no_local_paths(package_dir: Path, target_root: Path) -> None:
     """Refuse files copied verbatim that name this machine's paths. Scrubbing would alter them."""
     needles = [str(target_root)]
     home = os.path.expanduser("~")
-    if _HOME_DIR_RE.fullmatch(home):
+    if HOME_DIR_RE.fullmatch(home):
         needles.append(home)
     for path in sorted(package_dir.rglob("*")):
         if path.is_file() and any(needle.encode() in path.read_bytes() for needle in needles):
@@ -591,7 +578,7 @@ def export_target(
         )
 
     def scrub(text: str) -> str:
-        return _scrub_local_paths(text, target_root=root, target_name=spec.name)
+        return scrub_local_paths(text, target_root=root, target_name=spec.name)
 
     package_dir.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".staging-", dir=package_dir.parent) as tmp:

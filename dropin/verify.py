@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .local_paths import scrub_local_paths
 from .swap import SwappedModuleInfo, SwapVerdict, run_with_swap
 from .targets import (
     WAIVERS_SCHEMA,
@@ -462,7 +463,7 @@ def _evaluate_upstream_with_waivers(
     unwaived_failed = tuple(sorted(tid for tid in failing_ids if tid not in valid_waived_ids))
 
     upstream_passed = (
-        upstream_summary.total > 0
+        upstream_summary.passed > 0
         and len(unwaived_failed) == 0
         and len(invalid_waivers) == 0
         and (upstream_summary.exit_code == 0 or len(waived_failed) == len(failing_ids))
@@ -662,6 +663,8 @@ def verify_target(
         failure_reasons.append(vetting_summary.receipt_detail)
     if upstream_summary.total == 0:
         failure_reasons.append("upstream test suite collected 0 tests")
+    elif upstream_summary.unmodified_passed == 0:
+        failure_reasons.append(f"no upstream test passed ({upstream_summary.skipped} skipped)")
     if upstream_summary.unwaived_failed:
         failure_reasons.append(
             f"{len(upstream_summary.unwaived_failed)} unwaived upstream test failure(s)"
@@ -698,6 +701,10 @@ def verify_target(
     )
 
     if write_status:
-        (root / "status.json").write_text(report.to_json(), encoding="utf-8")
+        # This file is meant to be committed.
+        text = json.dumps(report.to_dict(), indent=2, ensure_ascii=False) + "\n"
+        (root / "status.json").write_text(
+            scrub_local_paths(text, target_root=root, target_name=spec.name), encoding="utf-8"
+        )
 
     return report

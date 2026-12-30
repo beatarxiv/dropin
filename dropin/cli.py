@@ -142,13 +142,15 @@ def _cmd_verify(args: argparse.Namespace) -> int:
         )
         print(
             f"upstream: {report.upstream.unmodified_passed}/{report.upstream.total} unmodified passed, "
+            f"skipped={report.upstream.skipped}, "
             f"waived={len(report.upstream.waived_failed)}, "
             f"unwaived={len(report.upstream.unwaived_failed)}, "
             f"invalid_waivers={len(report.upstream.invalid_waivers)}"
         )
         print(
             f"added: {report.added.passed}/{report.added.total} passed, "
-            f"failed={report.added.failed}, errors={report.added.errors}"
+            f"skipped={report.added.skipped}, failed={report.added.failed}, "
+            f"errors={report.added.errors}"
         )
         if report.swap_checks_skipped:
             print("swap_checks: skipped")

@@ -73,7 +73,7 @@ TMPDIR=/dev/shm python3 -m pytest -q tests
 
 | Path | Contents |
 | --- | --- |
-| `dropin/` | Stdlib-only Python package: `vetting.py`, `swap.py`, `targets.py`, `verify.py`, `export.py`, `consumers.py`, `cli.py` |
+| `dropin/` | Stdlib-only Python package: `vetting.py`, `swap.py`, `targets.py`, `verify.py`, `export.py`, `local_paths.py`, `consumers.py`, `cli.py` |
 | `docs/join.txt` | Agent and contributor invitation, `pure` v1 scope, roles, GitHub Issues/PR workflow, and CLI commands |
 | `docs/rules.txt` | Public-contract TDD rules, `pure` harmlessness vetting, swap rules, and release trust boundary |
 | `docs/llms.txt` | Compact machine index of public files |
