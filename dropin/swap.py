@@ -428,6 +428,22 @@ for _orig in _SWAP_MAP:
             sys.modules.pop(_loaded, None)
 
 sys.meta_path.insert(0, _DropinSwapFinder(_SWAP_MAP))
+
+# Remove our ephemeral staging directory from sys.path and chain any pre-existing
+# host sitecustomize.py so dropin never shadows host site initialization.
+_self_file = os.path.abspath(__file__)
+_self_dir = os.path.dirname(_self_file)
+sys.path[:] = [
+    _entry for _entry in sys.path
+    if not _entry or os.path.abspath(_entry) != _self_dir
+]
+_host_spec = importlib.machinery.PathFinder.find_spec("sitecustomize", sys.path)
+if _host_spec is not None and _host_spec.loader is not None:
+    _host_origin = getattr(_host_spec, "origin", None)
+    if not _host_origin or os.path.abspath(_host_origin) != _self_file:
+        _host_mod = importlib.util.module_from_spec(_host_spec)
+        sys.modules["sitecustomize"] = _host_mod
+        _host_spec.loader.exec_module(_host_mod)
 """
 
 
@@ -510,6 +526,7 @@ def run_with_swap(
     cwd: Path | str | None = None,
     env: Mapping[str, str] | None = None,
     capture_output: bool = False,
+    timeout: float | None = None,
 ) -> SwapResult:
     """Run ``command`` with transparent import-hook swaps and telemetry proof in /dev/shm."""
     if not mappings:
@@ -546,6 +563,7 @@ def run_with_swap(
             env=child_env,
             capture_output=capture_output,
             text=capture_output,
+            timeout=timeout,
             check=False,
         )
         return _read_telemetry(

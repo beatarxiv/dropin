@@ -1,15 +1,20 @@
 # dropin Targets
 
-Each target represents an existing library or tool with a concrete behavioral oracle and test suite—sourced from a GitHub repo, a PyPI package, the Python standard library, or a `../kolmolib` output. Greenfield or creative projects without an executable oracle are out of scope here.
+Each target represents an existing library or tool with a concrete behavioral oracle and test suite—sourced from a GitHub repo, a PyPI package, the Python standard library, or a `../kolmolib` output. In v1, all targets enforce `harmlessness_profile: "pure"` (pure Python, zero third-party runtime dependencies). Greenfield or creative projects without an executable oracle are out of scope here.
 
-Each target lives in its own directory under `targets/<name>/`:
+Each target under `targets/<name>/` is a **normal PEP 621 Python package** so plain `pytest` and `pip install -e .` work out of the box:
 
 ```text
 targets/<name>/
-  target.json   # schema "dropin-target/1" with source and optional kolmolib provenance
-  README.md     # target overview, oracle/public-contract notes, and audit/swap commands
-  src/          # candidate drop-in replacement source tree
-  tests/        # public-contract pytest suite
+  pyproject.toml        # PEP 621 package (src/ layout, dependencies = [], pytest config)
+  LICENSE               # upstream's license text, copied verbatim (required by dropin export)
+  target.json           # schema "dropin-target/1" (package_name, source, oracle, upstream_version, license, pure profile, allowed_imports, swap_checks)
+  waivers.json          # schema "dropin-waivers/1" (explicit audited waivers for non-contractual upstream tests)
+  README.md             # target overview, provenance, and verify/swap/export commands
+  src/<package_name>/   # candidate pure-Python drop-in source tree
+  tests/upstream/       # frozen upstream ground-truth test suite
+  tests/added/          # freely prunable behavioral, property, and breaker regression tests
+  vetting.json          # digest-pinned dropin-vetting/1 receipt (generated via dropin audit / verify --write-vetting)
 ```
 
 ## Creating a Target
@@ -18,7 +23,12 @@ Scaffold a new oracle-backed target with the CLI:
 
 ```sh
 # Standalone GitHub / PyPI / stdlib target
-python3 -m dropin target mylib --source https://github.com/example/mylib
+python3 -m dropin target mylib \
+    --source https://github.com/example/mylib \
+    --oracle "mylib==1.2.3" \
+    --upstream-version 1.2.3 \
+    --license MIT \
+    --allow-imports collections,re,typing
 
 # Stage 2 graduation or no-MDL control arm from ../kolmolib
 python3 -m dropin target statistics_core \
@@ -28,12 +38,20 @@ python3 -m dropin target statistics_core \
 
 When `--from-kolmolib <lib_id>` is supplied, `target.json` records both `from_kolmolib: "<lib_id>"` and a relative provenance backlink to `../kolmolib/libraries/<lib_id>/`.
 
-## Vetting and Swap Workflow
+## Verification, Swap, and Export Workflow
 
 ```sh
-# Audit the target source tree
-python3 -m dropin audit targets/<name>/src --json
+# Run plain pytest inside the target package
+TMPDIR=/dev/shm pytest -q targets/<name>
+
+# Run full verification (pure audit + upstream/added JUnit XML tests + waivers + swap checks)
+python3 -m dropin verify targets/<name> --write-vetting --write-status --json
 
 # Test drop-in compatibility against a downstream suite
 python3 -m dropin swap <orig>=targets/<name>/src/<pkg> -- pytest -q /path/to/downstream/tests
+
+# Export a vetted target as an installable package (packages/dropin-<name>/ and INDEX.json)
+python3 -m dropin export targets/<name> --out /dev/shm/dropin-packages
 ```
+
+`upstream_version` becomes the version of the exported package. `license` is upstream's SPDX expression, such as `MIT` or `PSF-2.0`. Export never fills in either one, and it refuses a target without a `LICENSE` file.

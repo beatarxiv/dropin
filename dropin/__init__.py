@@ -1,4 +1,4 @@
-"""dropin: vetted, interchangeable drop-in replacements via public-contract TDD, harmlessness auditing, and module swapping."""
+"""dropin: vetted, interchangeable drop-in replacements via public-contract TDD, pure harmlessness auditing, and module swapping."""
 
 from .consumers import (
     ConsumerCheckResult,
@@ -6,6 +6,14 @@ from .consumers import (
     run_difflib_consumer_suite,
     verify_doctest_udiff,
     verify_unittest_multiline_diff,
+)
+from .export import (
+    PACKAGES_INDEX_SCHEMA,
+    ExportError,
+    ExportFailureReason,
+    ExportIndexEntry,
+    ExportResult,
+    export_target,
 )
 from .swap import (
     SWAP_UNEXERCISED_EXIT_CODE,
@@ -18,8 +26,32 @@ from .swap import (
     resolve_swap_target,
     run_with_swap,
 )
-from .targets import TARGET_SCHEMA, TargetSpec, TargetStatus, activate_target, scaffold_target
+from .targets import (
+    TARGET_SCHEMA,
+    WAIVERS_SCHEMA,
+    SwapCheckSpec,
+    TargetSpec,
+    TargetStatus,
+    WaiverEntry,
+    WaiversFile,
+    activate_target,
+    load_target_spec,
+    load_waivers,
+    render_target_pyproject,
+    resolve_target_test_dirs,
+    scaffold_target,
+)
+from .verify import (
+    STATUS_SCHEMA,
+    SwapCheckReport,
+    TestSuiteSummary,
+    UpstreamTestSummary,
+    VerifyReport,
+    VettingCheckSummary,
+    verify_target,
+)
 from .vetting import (
+    HARMLESSNESS_PROFILE_PURE,
     VETTING_POLICY_VERSION,
     VETTING_SCHEMA,
     HazardCategory,
@@ -28,6 +60,7 @@ from .vetting import (
     VettingReport,
     audit_harmlessness,
     compute_tree_sha256,
+    load_vetting_receipt,
 )
 
 __version__ = "0.1.0"
@@ -36,8 +69,17 @@ __all__ = [
     "__version__",
     "ConsumerCheckResult",
     "DifflibConsumerSuiteResult",
+    "ExportError",
+    "ExportFailureReason",
+    "ExportIndexEntry",
+    "ExportResult",
+    "HARMLESSNESS_PROFILE_PURE",
     "HazardCategory",
+    "PACKAGES_INDEX_SCHEMA",
+    "STATUS_SCHEMA",
     "SWAP_UNEXERCISED_EXIT_CODE",
+    "SwapCheckReport",
+    "SwapCheckSpec",
     "SwapKind",
     "SwappedModuleInfo",
     "SwapResult",
@@ -46,19 +88,33 @@ __all__ = [
     "TARGET_SCHEMA",
     "TargetSpec",
     "TargetStatus",
+    "TestSuiteSummary",
+    "UpstreamTestSummary",
     "VETTING_POLICY_VERSION",
     "VETTING_SCHEMA",
+    "VerifyReport",
+    "VettingCheckSummary",
     "VettingFinding",
     "VettingReceipt",
     "VettingReport",
+    "WAIVERS_SCHEMA",
+    "WaiverEntry",
+    "WaiversFile",
     "activate_target",
     "audit_harmlessness",
     "compute_tree_sha256",
+    "export_target",
+    "load_target_spec",
+    "load_vetting_receipt",
+    "load_waivers",
     "parse_swap_spec",
+    "render_target_pyproject",
     "resolve_swap_target",
+    "resolve_target_test_dirs",
     "run_difflib_consumer_suite",
     "run_with_swap",
     "scaffold_target",
     "verify_doctest_udiff",
+    "verify_target",
     "verify_unittest_multiline_diff",
 ]

@@ -1,16 +1,16 @@
 # dropin
 
-> Workshop for vetted, interchangeable drop-in replacements of existing
-> libraries and tools (sourced from GitHub repos, PyPI packages, Python
-> stdlib, or kolmolib outputs—anything with a concrete behavioral oracle
-> and test suite). Uses public-contract TDD, static harmlessness vetting,
-> and transparent import swapping. Greenfield or creative projects without
-> an executable oracle belong to a different kind of join.txt.
+> Workshop for vetted, interchangeable pure-Python drop-in replacements of
+> existing libraries and tools (sourced from GitHub repos, PyPI packages,
+> Python stdlib, or kolmolib outputs—anything with a concrete behavioral
+> oracle and test suite). v1 enforces strictly `pure` harmlessness,
+> normal-GitHub PEP 621 target packages, structured `dropin verify`,
+> transparent `dropin swap`, and digest-verified `dropin export`.
 
-- [Join dropin](join.txt): scope, overview, volunteer roles, targeting an existing library or tool, and CLI commands
-- [Rules and vetting protocol](rules.txt): oracle requirement, TDD standards, AST harmlessness audit, vetting.json schema, dropin swap, and release trust boundary
-- [Architecture and design](DESIGN.md): oracle-backed drop-in pipeline, vetting receipts, import-hook mechanics, and planned package export / static site
-- [Targets guide](../targets/README.md): target directory layout and provenance metadata
+- [Join dropin](join.txt): `pure` v1 scope, overview, volunteer roles, GitHub Issues/PR workflow, and CLI commands
+- [Rules and vetting protocol](rules.txt): oracle requirement, TDD standards, `pure` AST harmlessness audit, `vetting.json` schema, `dropin swap`, `dropin verify`, `dropin export`, and release trust boundary
+- [Architecture and design](DESIGN.md): oracle-backed drop-in pipeline, vetting receipts, import-hook mechanics, verification, and standalone package export
+- [Targets guide](../targets/README.md): normal-GitHub target package layout and provenance metadata
 - [Repository README](../README.md): quickstart and repository map
 
 ## Sibling Projects

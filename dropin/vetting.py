@@ -7,7 +7,9 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import stat
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -15,6 +17,8 @@ from typing import Any
 
 VETTING_SCHEMA = "dropin-vetting/1"
 VETTING_POLICY_VERSION = "dropin-policy/2"
+HARMLESSNESS_PROFILE_PURE = "pure"
+_SHA256_HEX_RE = re.compile(r"[0-9a-f]{64}")
 
 IGNORED_DIRS = frozenset({
     "__pycache__",
@@ -38,6 +42,7 @@ DISALLOWED_FILE_SUFFIXES = frozenset({
     ".o",
     ".ps1",
     ".pth",
+    "._pth",
     ".pyc",
     ".pyd",
     ".pyo",
@@ -179,6 +184,32 @@ PATH_WRITE_METHODS = frozenset({
     "write_text",
 })
 
+PATH_AMBIGUOUS_WRITE_METHODS = frozenset({
+    "chmod",
+    "lchmod",
+    "rename",
+    "replace",
+})
+
+PATH_CONSTRUCTORS = frozenset({
+    "pathlib.Path",
+    "pathlib.PosixPath",
+    "pathlib.WindowsPath",
+    "pathlib.PurePath",
+    "pathlib.PurePosixPath",
+    "pathlib.PureWindowsPath",
+})
+
+PATH_CHAINING_METHODS = frozenset({
+    "absolute",
+    "expanduser",
+    "joinpath",
+    "resolve",
+    "with_name",
+    "with_stem",
+    "with_suffix",
+})
+
 OPEN_FUNC_MODE_ARG1 = frozenset({
     "open",
     "builtins.open",
@@ -195,9 +226,40 @@ DUNDER_REFLECTION_ATTRS = frozenset({
     "__closure__",
     "__code__",
     "__globals__",
+    "__import__",
     "__loader__",
     "__spec__",
     "__subclasses__",
+})
+
+SENSITIVE_REFLECTION_MODULES = frozenset({
+    "builtins",
+    "os",
+    "sys",
+})
+
+ATTR_ACCESS_FUNCS = frozenset({
+    "getattr",
+    "builtins.getattr",
+})
+
+ATTR_MUTATE_FUNCS = frozenset({
+    "delattr",
+    "builtins.delattr",
+    "setattr",
+    "builtins.setattr",
+})
+
+NAMESPACE_FUNCS = frozenset({
+    "globals",
+    "builtins.globals",
+    "locals",
+    "builtins.locals",
+})
+
+VARS_FUNCS = frozenset({
+    "vars",
+    "builtins.vars",
 })
 
 MUTATING_CONTAINER_METHODS = frozenset({
@@ -251,6 +313,25 @@ class VettingFinding:
             "detail": self.detail,
         }
 
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> VettingFinding:
+        try:
+            return cls(
+                category=HazardCategory(data["category"]),
+                path=str(data["path"]),
+                line=int(data["line"]),
+                symbol=str(data["symbol"]),
+                detail=str(data["detail"]),
+            )
+        except (KeyError, TypeError) as exc:
+            raise ValueError(f"malformed vetting finding: {exc!r}") from exc
+
+
+def _parse_str_list(value: Any, *, field: str) -> tuple[str, ...]:
+    if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
+        raise ValueError(f"vetting receipt {field!r} must be a list of non-empty strings")
+    return tuple(value)
+
 
 @dataclass(frozen=True)
 class VettingReceipt:
@@ -265,11 +346,13 @@ class VettingReceipt:
     notes: str = ""
     schema: str = VETTING_SCHEMA
     policy_version: str = VETTING_POLICY_VERSION
+    harmlessness_profile: str = HARMLESSNESS_PROFILE_PURE
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "schema": self.schema,
             "policy_version": self.policy_version,
+            "harmlessness_profile": self.harmlessness_profile,
             "tree_sha256": self.tree_sha256,
             "passed": self.passed,
             "files_scanned": list(self.files_scanned),
@@ -284,6 +367,50 @@ class VettingReceipt:
     def to_json(self, *, indent: int = 2) -> str:
         return json.dumps(self.to_dict(), indent=indent, sort_keys=False) + "\n"
 
+    @classmethod
+    def from_dict(cls, data: Any) -> VettingReceipt:
+        """Parse a ``dropin-vetting/1`` receipt, raising ``ValueError`` when it is malformed."""
+        if not isinstance(data, Mapping):
+            raise ValueError("vetting receipt must be a JSON object")
+        if data.get("schema") != VETTING_SCHEMA:
+            raise ValueError(
+                f"unsupported vetting schema {data.get('schema')!r} (expected {VETTING_SCHEMA!r})"
+            )
+        # Receipts written before profiles existed carry no profile and were all `pure`.
+        profile = data.get("harmlessness_profile", HARMLESSNESS_PROFILE_PURE)
+        if profile != HARMLESSNESS_PROFILE_PURE:
+            raise ValueError(f"unsupported harmlessness_profile {profile!r}")
+        tree_sha256 = data.get("tree_sha256")
+        if not isinstance(tree_sha256, str) or not _SHA256_HEX_RE.fullmatch(tree_sha256):
+            raise ValueError(f"invalid tree_sha256 {tree_sha256!r}")
+        raw_findings = data.get("findings")
+        if not isinstance(raw_findings, list):
+            raise ValueError("vetting receipt 'findings' must be a list")
+        findings = tuple(VettingFinding.from_dict(item) for item in raw_findings)
+        passed = data.get("passed")
+        if data.get("finding_count") != len(findings) or passed is not (len(findings) == 0):
+            raise ValueError("vetting receipt 'passed', 'finding_count' and 'findings' disagree")
+        raw_allowed = data.get("allowed_imports")
+        return cls(
+            tree_sha256=tree_sha256,
+            passed=passed,
+            files_scanned=_parse_str_list(data.get("files_scanned"), field="files_scanned"),
+            finding_count=len(findings),
+            findings=findings,
+            allowed_imports=(
+                None if raw_allowed is None else _parse_str_list(raw_allowed, field="allowed_imports")
+            ),
+            auditor=str(data.get("auditor", "")),
+            audited_at_utc=str(data.get("audited_at_utc", "")),
+            notes=str(data.get("notes", "")),
+            policy_version=str(data.get("policy_version", "")),
+        )
+
+
+def load_vetting_receipt(path: Path | str) -> VettingReceipt:
+    """Load a receipt file. Raises ``FileNotFoundError`` or, for bad content, ``ValueError``."""
+    return VettingReceipt.from_dict(json.loads(Path(path).read_text(encoding="utf-8")))
+
 
 @dataclass(frozen=True)
 class VettingReport:
@@ -293,6 +420,7 @@ class VettingReport:
     findings: tuple[VettingFinding, ...]
     allowed_imports: tuple[str, ...] | None = None
     policy_version: str = VETTING_POLICY_VERSION
+    harmlessness_profile: str = HARMLESSNESS_PROFILE_PURE
 
     @property
     def passed(self) -> bool:
@@ -309,6 +437,7 @@ class VettingReport:
         return VettingReceipt(
             schema=VETTING_SCHEMA,
             policy_version=self.policy_version,
+            harmlessness_profile=self.harmlessness_profile,
             tree_sha256=self.tree_sha256,
             passed=self.passed,
             files_scanned=self.files_scanned,
@@ -324,6 +453,7 @@ class VettingReport:
         return {
             "root": self.root,
             "policy_version": self.policy_version,
+            "harmlessness_profile": self.harmlessness_profile,
             "tree_sha256": self.tree_sha256,
             "passed": self.passed,
             "files_scanned": list(self.files_scanned),
@@ -505,6 +635,8 @@ class _HarmlessnessVisitor(ast.NodeVisitor):
         self.allowed_imports = allowed_imports
         self.module_aliases: dict[str, str] = {}
         self.symbol_aliases: dict[str, tuple[str, str]] = {}
+        self.path_vars: set[str] = set()
+        self.namespace_vars: dict[str, tuple[HazardCategory, str]] = {}
         self.findings: list[VettingFinding] = []
         self._seen: set[tuple[HazardCategory, int, str]] = set()
 
@@ -536,6 +668,61 @@ class _HarmlessnessVisitor(ast.NodeVisitor):
             if parent is not None:
                 return f"{parent}.{node.attr}"
             return None
+        return None
+
+    def _is_path_expr(self, node: ast.AST) -> bool:
+        if isinstance(node, ast.Name):
+            return node.id in self.path_vars
+        if isinstance(node, ast.Call):
+            fn = self._resolve_expr(node.func)
+            if fn in PATH_CONSTRUCTORS:
+                return True
+            if (
+                isinstance(node.func, ast.Attribute)
+                and node.func.attr in PATH_CHAINING_METHODS
+                and self._is_path_expr(node.func.value)
+            ):
+                return True
+            return False
+        if isinstance(node, ast.Attribute) and node.attr == "parent":
+            return self._is_path_expr(node.value)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            return self._is_path_expr(node.left)
+        return False
+
+    def _sensitive_module_expr(self, node: ast.AST) -> str | None:
+        resolved = self._resolve_expr(node)
+        if resolved is None:
+            return None
+        top = resolved.split(".", 1)[0]
+        if top in SENSITIVE_REFLECTION_MODULES:
+            return resolved
+        return None
+
+    def _sensitive_namespace_info(self, node: ast.AST) -> tuple[HazardCategory, str] | None:
+        if isinstance(node, ast.Name) and node.id in self.namespace_vars:
+            return self.namespace_vars[node.id]
+        resolved = self._resolve_expr(node)
+        if resolved == "os.environ":
+            return (HazardCategory.ENV_MUTATION, "os.environ")
+        if resolved in {"sys.modules", "sys.meta_path"}:
+            return (HazardCategory.REFLECTION, resolved)
+        if resolved in {"builtins.__dict__", "os.__dict__", "sys.__dict__"}:
+            return (HazardCategory.REFLECTION, resolved)
+        if isinstance(node, ast.Call):
+            fn = self._resolve_expr(node.func)
+            if fn in NAMESPACE_FUNCS:
+                short = fn.split(".")[-1]
+                return (HazardCategory.REFLECTION, f"{short}()")
+            if fn in VARS_FUNCS:
+                if not node.args and not node.keywords:
+                    return (HazardCategory.REFLECTION, "vars()")
+                if any(isinstance(arg, ast.Starred) for arg in node.args):
+                    return (HazardCategory.REFLECTION, "vars(*...)")
+                if node.args:
+                    sens = self._sensitive_module_expr(node.args[0])
+                    if sens is not None:
+                        return (HazardCategory.REFLECTION, f"vars({sens})")
         return None
 
     def _check_module_import(self, node: ast.AST, module_name: str) -> None:
@@ -691,6 +878,21 @@ class _HarmlessnessVisitor(ast.NodeVisitor):
                 hazardous, reason = _open_mode_is_hazardous(node, mode_pos_index=1)
                 if hazardous:
                     self._add(HazardCategory.FILESYSTEM_WRITE, node, resolved, reason)
+            elif resolved in ATTR_ACCESS_FUNCS:
+                self._check_getattr_call(node, resolved)
+            elif resolved in ATTR_MUTATE_FUNCS:
+                self._check_attr_mutate_call(node, resolved)
+            elif any(
+                resolved == f"{ctor}.{method}"
+                for ctor in PATH_CONSTRUCTORS
+                for method in PATH_AMBIGUOUS_WRITE_METHODS
+            ):
+                self._add(
+                    HazardCategory.FILESYSTEM_WRITE,
+                    node,
+                    resolved,
+                    f"filesystem mutation call '{resolved}'",
+                )
 
         if isinstance(node.func, ast.Attribute):
             if node.func.attr in PATH_WRITE_METHODS:
@@ -700,22 +902,163 @@ class _HarmlessnessVisitor(ast.NodeVisitor):
                     f".{node.func.attr}",
                     f"filesystem mutation method '.{node.func.attr}()'",
                 )
+            elif (
+                node.func.attr in PATH_AMBIGUOUS_WRITE_METHODS
+                and self._is_path_expr(node.func.value)
+            ):
+                self._add(
+                    HazardCategory.FILESYSTEM_WRITE,
+                    node,
+                    f"Path.{node.func.attr}",
+                    f"filesystem mutation method 'Path.{node.func.attr}()'",
+                )
             elif node.func.attr == "open" and resolved not in OPEN_FUNC_MODE_ARG1 and resolved != "os.open":
                 hazardous, reason = _open_mode_is_hazardous(node, mode_pos_index=0)
                 if hazardous:
                     self._add(HazardCategory.FILESYSTEM_WRITE, node, ".open", reason)
-            elif (
-                isinstance(node.func.value, ast.Call)
-                and self._resolve_expr(node.func.value.func) in {"globals", "builtins.globals"}
-                and node.func.attr in MUTATING_CONTAINER_METHODS
+            elif node.func.attr in MUTATING_CONTAINER_METHODS:
+                ns_info = self._sensitive_namespace_info(node.func.value)
+                if ns_info is not None:
+                    category, label = ns_info
+                    self._add(
+                        category,
+                        node,
+                        f"{label}.{node.func.attr}",
+                        f"namespace/container mutation via '{label}.{node.func.attr}()'",
+                    )
+
+        self.generic_visit(node)
+
+    def _check_getattr_call(self, node: ast.Call, resolved: str) -> None:
+        if any(isinstance(arg, ast.Starred) for arg in node.args[:2]):
+            self._add(
+                HazardCategory.REFLECTION,
+                node,
+                resolved,
+                "dynamic starred arguments to getattr()",
+            )
+            return
+        if len(node.args) < 2:
+            if node.args and self._sensitive_module_expr(node.args[0]) in {"builtins"}:
+                self._add(
+                    HazardCategory.REFLECTION,
+                    node,
+                    resolved,
+                    "reflection lookup on builtins via getattr()",
+                )
+            return
+        target_arg, attr_arg = node.args[0], node.args[1]
+        sens_target = self._sensitive_module_expr(target_arg)
+
+        if isinstance(attr_arg, ast.Constant) and isinstance(attr_arg.value, str):
+            attr_name = attr_arg.value
+            if attr_name in DUNDER_REFLECTION_ATTRS:
+                self._add(
+                    HazardCategory.REFLECTION,
+                    node,
+                    f"{resolved}(..., {attr_name!r})",
+                    f"reflection escape attribute '{attr_name}' accessed via getattr()",
+                )
+                return
+            if sens_target == "builtins" or (
+                sens_target is not None and sens_target.startswith("builtins.")
             ):
                 self._add(
                     HazardCategory.REFLECTION,
                     node,
-                    f"globals().{node.func.attr}",
-                    f"module namespace mutation via 'globals().{node.func.attr}()'",
+                    f"{resolved}({sens_target}, {attr_name!r})",
+                    f"reflection lookup on '{sens_target}' via getattr()",
                 )
+                return
+            if sens_target == "os":
+                if attr_name in OS_SUBPROCESS_FUNCS:
+                    self._add(
+                        HazardCategory.SUBPROCESS,
+                        node,
+                        f"os.{attr_name}",
+                        f"subprocess/process lookup 'os.{attr_name}' via getattr()",
+                    )
+                elif attr_name in OS_FS_WRITE_FUNCS:
+                    self._add(
+                        HazardCategory.FILESYSTEM_WRITE,
+                        node,
+                        f"os.{attr_name}",
+                        f"filesystem mutation lookup 'os.{attr_name}' via getattr()",
+                    )
+                elif attr_name in OS_ENV_MUTATION_FUNCS:
+                    self._add(
+                        HazardCategory.ENV_MUTATION,
+                        node,
+                        f"os.{attr_name}",
+                        f"environment mutation lookup 'os.{attr_name}' via getattr()",
+                    )
+            elif sens_target == "sys" and attr_name in SYS_REFLECTION_FUNCS:
+                self._add(
+                    HazardCategory.REFLECTION,
+                    node,
+                    f"sys.{attr_name}",
+                    f"runtime reflection lookup 'sys.{attr_name}' via getattr()",
+                )
+        elif sens_target is not None:
+            self._add(
+                HazardCategory.REFLECTION,
+                node,
+                f"{resolved}({sens_target}, <dynamic>)",
+                f"dynamic attribute lookup on '{sens_target}' via getattr()",
+            )
 
+    def _check_attr_mutate_call(self, node: ast.Call, resolved: str) -> None:
+        short = resolved.split(".")[-1]
+        if any(isinstance(arg, ast.Starred) for arg in node.args[:2]):
+            self._add(
+                HazardCategory.REFLECTION,
+                node,
+                resolved,
+                f"dynamic starred arguments to {short}()",
+            )
+            return
+        if len(node.args) < 2:
+            return
+        target_arg, attr_arg = node.args[0], node.args[1]
+        sens_target = self._sensitive_module_expr(target_arg)
+        if sens_target is not None:
+            category = (
+                HazardCategory.ENV_MUTATION
+                if sens_target == "os.environ"
+                else HazardCategory.REFLECTION
+            )
+            self._add(
+                category,
+                node,
+                f"{resolved}({sens_target}, ...)",
+                f"mutation of '{sens_target}' via {short}()",
+            )
+        if (
+            isinstance(attr_arg, ast.Constant)
+            and isinstance(attr_arg.value, str)
+            and attr_arg.value in DUNDER_REFLECTION_ATTRS
+        ):
+            self._add(
+                HazardCategory.REFLECTION,
+                node,
+                f"{resolved}(..., {attr_arg.value!r})",
+                f"reflection escape attribute '{attr_arg.value}' mutated via {short}()",
+            )
+
+    def visit_Subscript(self, node: ast.Subscript) -> None:
+        if isinstance(node.ctx, ast.Load) and isinstance(node.value, ast.Call):
+            fn = self._resolve_expr(node.value.func)
+            if (
+                fn in VARS_FUNCS
+                and node.value.args
+                and self._sensitive_module_expr(node.value.args[0]) == "builtins"
+            ):
+                self._add(
+                    HazardCategory.REFLECTION,
+                    node,
+                    "vars(builtins)[...]",
+                    "reflection lookup on vars(builtins)",
+                )
         self.generic_visit(node)
 
     def _check_mutation_target(self, target: ast.AST, node: ast.AST) -> None:
@@ -724,35 +1067,42 @@ class _HarmlessnessVisitor(ast.NodeVisitor):
                 self._check_mutation_target(elt, node)
             return
         if isinstance(target, ast.Subscript):
-            container = self._resolve_expr(target.value)
-            if container == "os.environ":
+            ns_info = self._sensitive_namespace_info(target.value)
+            if ns_info is not None:
+                category, label = ns_info
                 self._add(
-                    HazardCategory.ENV_MUTATION,
+                    category,
                     node,
-                    "os.environ[...]",
-                    "direct mutation of os.environ",
+                    f"{label}[...]",
+                    f"direct mutation of {label}",
                 )
-            elif container in {"sys.modules", "sys.meta_path"}:
-                self._add(
-                    HazardCategory.REFLECTION,
-                    node,
-                    f"{container}[...]",
-                    f"direct mutation of {container}",
-                )
-            elif (
-                isinstance(target.value, ast.Call)
-                and self._resolve_expr(target.value.func) in {"globals", "builtins.globals"}
-            ):
+        elif isinstance(target, ast.Attribute):
+            sens_target = self._sensitive_module_expr(target.value)
+            if sens_target in SENSITIVE_REFLECTION_MODULES:
                 self._add(
                     HazardCategory.REFLECTION,
                     node,
-                    "globals()[...]",
-                    "direct mutation of globals()",
+                    f"{sens_target}.{target.attr}",
+                    f"direct attribute mutation on '{sens_target}'",
                 )
+
+    def _track_binding(self, target: ast.AST, value: ast.AST | None) -> None:
+        if not isinstance(target, ast.Name):
+            return
+        if value is not None and self._is_path_expr(value):
+            self.path_vars.add(target.id)
+        else:
+            self.path_vars.discard(target.id)
+        ns_info = self._sensitive_namespace_info(value) if value is not None else None
+        if ns_info is not None:
+            self.namespace_vars[target.id] = ns_info
+        else:
+            self.namespace_vars.pop(target.id, None)
 
     def visit_Assign(self, node: ast.Assign) -> None:
         for target in node.targets:
             self._check_mutation_target(target, node)
+            self._track_binding(target, node.value)
         self.generic_visit(node)
 
     def visit_AugAssign(self, node: ast.AugAssign) -> None:
@@ -761,6 +1111,8 @@ class _HarmlessnessVisitor(ast.NodeVisitor):
 
     def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
         self._check_mutation_target(node.target, node)
+        if node.value is not None:
+            self._track_binding(node.target, node.value)
         self.generic_visit(node)
 
     def visit_Delete(self, node: ast.Delete) -> None:
@@ -898,4 +1250,5 @@ def audit_harmlessness(
         findings=tuple(findings),
         allowed_imports=allowed_tuple,
         policy_version=VETTING_POLICY_VERSION,
+        harmlessness_profile=HARMLESSNESS_PROFILE_PURE,
     )

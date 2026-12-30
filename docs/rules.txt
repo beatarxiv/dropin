@@ -1,24 +1,36 @@
 DROPIN RULES AND VETTING PROTOCOL
 
 Start at join.txt for the overview and roles. This document specifies
-target scope, public-contract TDD rules, harmlessness vetting criteria,
-interchangeability testing protocol, and the release trust boundary.
+target scope, public-contract TDD rules, `pure` harmlessness vetting
+criteria, interchangeability testing protocol, verification/export
+gating, and the release trust boundary.
 
-0. TARGET SCOPE (EXECUTABLE ORACLE REQUIRED)
+0. TARGET SCOPE (EXECUTABLE ORACLE + PURE v1 HARMLESSNESS)
 
 Dropin is exclusively for vetted, interchangeable drop-in replacements of
 existing libraries and tools—sourced from GitHub repos, PyPI packages,
 the Python standard library, or ../kolmolib outputs. Every target must
 specify a concrete behavioral oracle and test suite against which drop-in
-compatibility can be checked mechanically. Greenfield or creative
-projects without an executable oracle are out of scope and belong to a
-different kind of join.txt.
+compatibility can be checked mechanically.
 
-1. PUBLIC-CONTRACT TDD QUALITY RULES
+In v1, every target is strictly scoped to `harmlessness_profile: "pure"`:
+pure Python with zero third-party runtime dependencies and no side-effect,
+native-code, or reflection escape hazards.
+
+Greenfield or creative projects without an executable oracle are out of
+scope and belong to a different kind of join.txt.
+
+1. PUBLIC-CONTRACT TDD QUALITY RULES AND TARGET LAYOUT
 
 Dropin optimizes for real software quality and drop-in fidelity, not line
-count or MDL bits. Tests exist to protect public behavior and make change
-easy.
+count or MDL bits. Each target under `targets/<name>/` is a normal PEP 621
+Python package (`pyproject.toml`, `src/<pkg>/`, `tests/upstream/`,
+`tests/added/`, `target.json`, `waivers.json`, `README.md`) so plain
+`pytest` and `pip install -e .` work out of the box. Copy upstream's
+license text into the target as `LICENSE`, verbatim, and record its SPDX
+expression as `license` in `target.json`.
+
+Coordinate work through normal GitHub Issues and Pull Requests (`Fixes #N`).
 
 - Test behavior through the public interface. A refactor that preserves
   the public contract must not break tests. Do not test private helpers,
@@ -34,60 +46,80 @@ easy.
 - Actively prune bad tests—with a clear split between **upstream ground-truth
   tests** and **newly added tests**:
   - Keep the original upstream test suite frozen and passing by default
-    (`upstream_tests/`). Maintaining 100% compatibility with upstream tests is
+    (`tests/upstream/`). Maintaining 100% compatibility with upstream tests is
     the starting ground-truth bar—including subtle or security-relevant checks
     whose intent may not be obvious at first glance.
   - Improve coverage by adding behavioral, integration, property, and security
-    tests in a separate layer (`added_tests/`), where brittle or overengineered
+    tests in a separate layer (`tests/added/`), where brittle or overengineered
     tests can be freely rewritten or pruned.
   - Never silently edit or delete an upstream test. If an upstream test is
     genuinely white-box (pinning private helpers or internal layout rather than
-    public or security behavior), propose an explicit, audited waiver naming
-    the exact upstream test, why it is non-contractual, and the behavioral
-    replacement—keeping the unmodified upstream pass rate visible alongside
-    any audited waivers.
+    public or security behavior), propose an explicit, audited waiver in
+    `waivers.json` (`dropin-waivers/1`) naming `test_id`, `reason`,
+    `replacement_test`, `auditor`, and `audited_at_utc`. `dropin verify`
+    reports both the unmodified upstream pass rate and any waived failures,
+    and fails on unwaived failures, nonexistent waived tests, or missing
+    replacement tests/reasons.
   - Never weaken a test that caught a real behavioral or security regression.
 - Keep tests fast, deterministic, and light. Put temporary files in
   /dev/shm and clean them up.
 
-2. HARMLESSNESS AND SAFETY VETTING (vetting.json)
+2. HARMLESSNESS AND SAFETY VETTING (`pure` profile, `vetting.json`)
 
-Every vetted candidate tree is bound to a deterministic SHA-256 tree
-digest computed by dropin.vetting.compute_tree_sha256 over sorted
-relative POSIX paths and file bytes (excluding bytecode/cache directories
-such as __pycache__, .pytest_cache, and .git).
+Every vetted candidate tree is read once into an in-memory snapshot (using
+non-following opens to avoid TOCTOU drift) and bound to a deterministic
+SHA-256 tree digest computed by `dropin.vetting.compute_tree_sha256` over
+sorted relative POSIX paths and file bytes (excluding cache directories
+such as `__pycache__`, `.pytest_cache`, and `.git`).
 
-Static harmlessness audit (`python3 -m dropin audit <path>`) checks all
-Python files via AST analysis and flags:
+Static harmlessness audit (`python3 -m dropin audit <path>`) enforces the
+v1 `pure` profile across the entire tree and flags:
+- Non-Python binaries, hooks, executables, and symlinks: symlinks, special
+  files, executable permission bits, executable magic headers (ELF, Mach-O,
+  PE/MZ, `#!`), and disallowed extensions (`.so`, `.pyd`, `.dll`, `.dylib`,
+  `.pth`, `._pth`, `.exe`, `.sh`, `.bat`, `.ps1`, `.pyc`, `.pyo`, etc.).
+- Empty trees: an audited tree must contain at least one `.py` source file.
 - Network access: socket, http, urllib, ftplib, smtplib, ssl, webbrowser,
   xmlrpc, socketserver, asyncio, selectors, and related network modules.
 - Subprocess execution: subprocess, pty, multiprocessing, os.system,
   os.popen, os.spawn*, os.exec*, os.fork*, os.posix_spawn*.
-- Filesystem writes: open() or io.open() with write/append/create/update
-  or non-literal dynamic modes; Path write/mutate methods (write_text,
-  write_bytes, unlink, mkdir, rmdir, touch, rename, replace, chmod,
-  symlink_to, hardlink_to); os and shutil filesystem mutation functions.
-- Dynamic execution: eval, exec, compile, __import__, breakpoint, and
-  importlib.import_module.
-- Native / FFI escape hatches: ctypes, cffi, mmap, fcntl, resource, signal.
-- Environment mutation: os.environ subscript/method writes, os.putenv,
-  os.unsetenv.
-- Reflection and runtime tampering: importlib, runpy, gc, marshal, pickle,
-  shelve, inspect; dunder escapes (__subclasses__, __globals__,
-  __builtins__, __code__, __closure__, __loader__, __spec__); 3-arg
-  type(name, bases, ns) synthesis; sys.modules / sys.meta_path / globals()
-  mutation; sys._getframe, sys.settrace, sys.setprofile.
-- Disallowed imports: when --allow-imports is specified, any non-relative
+- Filesystem writes: `open()`, `io.open()`, `codecs.open()`, or
+  `Path.open()` with write/append/create/update or non-literal dynamic
+  modes; `Path` write methods (`write_text`, `write_bytes`, `unlink`,
+  `mkdir`, `rmdir`, `touch`, `symlink_to`, `hardlink_to`); receiver-aware
+  `Path` mutation methods (`rename`, `replace`, `chmod`, `lchmod` when the
+  receiver is a `Path` expression, avoiding false positives on
+  `str.replace()`); `os` and `shutil`/`tempfile` filesystem mutation APIs.
+- Dynamic execution: `eval`, `exec`, `compile`, `__import__`, `breakpoint`,
+  and `importlib.import_module`.
+- Native / FFI escape hatches: `ctypes`, `cffi`, `mmap`, `fcntl`,
+  `resource`, `signal`.
+- Environment mutation: `os.environ` subscript/method writes (including
+  aliased references), `os.putenv`, `os.unsetenv`.
+- Reflection and runtime tampering: `importlib`, `runpy`, `gc`, `marshal`,
+  `pickle`, `shelve`, `inspect`; dunder reflection attributes
+  (`__subclasses__`, `__globals__`, `__builtins__`, `__code__`,
+  `__closure__`, `__loader__`, `__spec__`, `__import__`) via attribute
+  access or `getattr`/`setattr`/`delattr`; `getattr(builtins, ...)` and
+  dynamic non-literal `getattr` on `os`/`sys`/`builtins`; `setattr`,
+  `delattr`, or direct attribute assignment mutating `builtins`/`sys`/`os`;
+  3-arg `type(name, bases, ns)` synthesis; mutation of `sys.modules`,
+  `sys.meta_path`, `globals()`, `locals()`, `vars()` (no args), or
+  `vars(builtins|sys|os)`; `vars(builtins)[...]` lookup; `sys._getframe`,
+  `sys.settrace`, `sys.setprofile`.
+- Disallowed imports: when `--allow-imports` is specified, any non-relative
   top-level import outside the explicit allowlist.
 
 Vetting receipt schema (`dropin-vetting/1`):
 - `schema`: `"dropin-vetting/1"`
+- `policy_version`: `"dropin-policy/2"`
+- `harmlessness_profile`: `"pure"`
 - `tree_sha256`: exact 64-hex SHA-256 digest of the audited tree
-- `passed`: boolean (true only when finding_count == 0)
-- `files_scanned`: sorted list of scanned relative file paths
+- `passed`: boolean (true only when `finding_count == 0`)
+- `files_scanned`: sorted list of scanned relative Python file paths
 - `finding_count`: integer count of findings
-- `findings`: list of typed findings (category, path, line, symbol, detail)
-- `allowed_imports`: sorted allowlist or null
+- `findings`: list of typed findings (`category`, `path`, `line`, `symbol`, `detail`)
+- `allowed_imports`: sorted allowlist or `null`
 - `auditor`: name or tool identifier
 - `audited_at_utc`: ISO-8601 UTC timestamp
 - `notes`: concise review summary
@@ -97,35 +129,66 @@ and invalidates prior receipts. Static checks are necessary, not
 sufficient: an Auditor / Vetter should also read the audited code before
 signing off for release.
 
-3. INTERCHANGEABILITY TESTING (dropin swap)
+3. INTERCHANGEABILITY TESTING (`dropin swap`)
 
 Drop-in compatibility is verified by running real downstream test suites
 and scripts with `python3 -m dropin swap <orig>=<replacement> -- <cmd>`:
 - The swap applies only to the spawned subprocess via an ephemeral
   `/dev/shm/dropin_swap_*` staging directory prepended to `PYTHONPATH`,
   containing a generated `sitecustomize.py` that registers a
-  `sys.meta_path` `MetaPathFinder`.
+  `sys.meta_path` `MetaPathFinder`, removes the staging directory from
+  `sys.path`, and chains any pre-existing host `sitecustomize.py` without
+  shadowing it.
+- Swap execution records telemetry proving `hook_loaded`, exercised
+  modules, resolved file paths, and SHA-256 digests; unexercised swaps
+  (such as `python3 -I` or commands that never import the target) fail
+  loud with `verdict == "unexercised"` and non-zero exit code.
 - `<replacement>` may be a local `.py` file, a local package directory
   (with `__init__.py`), or an installed dotted module/package name.
 - Multiple swaps may be combined in one invocation.
 - The staging directory is always removed in a `finally` block regardless
   of child exit status. Host site-packages are never modified.
 
-4. RELEASE TRUST BOUNDARY
+4. VERIFICATION AND EXPORT (`dropin verify`, `dropin export`)
+
+- `python3 -m dropin verify <target_dir>` runs live `pure` vetting,
+  checks `vetting.json` when present, runs `tests/upstream/` and
+  `tests/added/` via structured JUnit XML (in `/dev/shm`, cleaned up in
+  `finally`), validates `waivers.json`, runs configured `swap_checks`,
+  and emits a typed `dropin-status/1` report (`--json`, `--write-vetting`,
+  `--write-status`).
+- `python3 -m dropin export <target_dir> --out <dir>` writes
+  `<dir>/packages/dropin-<name>/` and updates `<dir>/INDEX.json`
+  (`dropin-packages-index/1`). It refuses, with a typed reason and exit
+  code 2, unless all of these hold:
+  - the target is `active`;
+  - `vetting.json` is valid, passed, and matches the live `src/` digest;
+  - upstream's license text is in the target. Export copies it verbatim
+    and never writes one;
+  - `verify_target` passes. `--skip-swap` is allowed, and the exported
+    `README.md` and `STATUS.json` then say swap checks were skipped.
+- The package keeps the original import name, so its `src/` digest equals
+  the vetted one. A standard library replacement is renamed to
+  `dropin_<module>`, because Python would never import an installed copy
+  under the original name. A renamed tree is audited again, and both
+  digests are recorded.
+
+5. RELEASE TRUST BOUNDARY
 
 The `dropin` workshop repository is a collaborative workspace whose
 incoming contributions, targets, and audit notes are treated as untrusted.
 
 Shipping a vetted package crosses an explicit trust boundary:
-- A human maintainer verifies `tree_sha256`, re-runs `dropin audit` and
-  public/swap tests locally, and reviews the diff.
-- Only approved, digest-pinned trees are exported as standalone PEP 621
-  packages into a separate human-controlled packages repository.
+- A human maintainer verifies `tree_sha256`, re-runs `dropin verify` and
+  downstream swap checks locally, and reviews the diff.
+- Only approved, digest-pinned trees are exported via `dropin export` as
+  standalone PEP 621 packages into a separate human-controlled packages
+  repository.
 - Downstream users install exclusively from pinned commit SHAs or signed
   tags (for example `pip install git+https://...@<tag-or-sha>`), never
   directly from unreviewed workshop branches.
 
-5. ATTRIBUTION AND SAFETY
+6. ATTRIBUTION AND SAFETY
 
 Put temporary files in `/dev/shm`. Never commit credentials, private
 datasets, or unvetted third-party binaries.
