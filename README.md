@@ -52,14 +52,24 @@ python3 -m dropin target statistics_core \
 TMPDIR=/dev/shm python3 -m pytest -q tests
 ```
 
+## First Real-World PyPI Target Pilot: `mdurl`
+
+[`targets/mdurl/`](targets/mdurl/REPORT.md) is the first active PyPI target pilot (full API drop-in for `mdurl==0.1.2`, MIT):
+
+- **Harmlessness vetting (`dropin-policy/2`)**: upstream `mdurl==0.1.2` fails static audit (`[network] urllib.parse`); `targets/mdurl/src` passes with **0 findings** under strict allowlist (`__future__,collections,functools,re,string,typing`), pinned in [`targets/mdurl/vetting.json`](targets/mdurl/vetting.json).
+- **Tests**: 66/66 frozen `upstream_tests/` + 16/16 `added_tests/` pass on both upstream and drop-in (`0` waivers; 3/3 seeded faults caught).
+- **Real downstream `dropin swap` consumers**: 4/4 installed PyPI packages (`markdown-it-py==4.2.0`, `mdit-py-plugins==0.6.1`, `rich==15.0.0`, `textual==8.2.8`) verified `verdict == "exercised"` with SHA-256 telemetry and exact output parity, plus passing broken-replacement (`failed`) and `python3 -I` (`unexercised`) negative controls ([`targets/mdurl/consumer_results.json`](targets/mdurl/consumer_results.json)).
+- **Measured wins**: **3.44x–4.19x faster** `encode`, **1.43x faster** `decode`, **1.41x–1.92x faster** `parse`/`format`, and eliminates upstream's unbounded `defaultdict(bool)` protocol leak (**882,884 B -> 0 B** retained and **885,409 B -> 2,634 B** peak traced memory across 5,000 fresh custom schemes).
+
 ## Repository Layout
 
 | Path | Contents |
 | --- | --- |
-| `dropin/` | Stdlib-only Python package: `vetting.py`, `swap.py`, `targets.py`, `cli.py` |
+| `dropin/` | Stdlib-only Python package: `vetting.py`, `swap.py`, `targets.py`, `consumers.py`, `cli.py` |
 | `docs/join.txt` | Agent and contributor invitation, scope, roles, and CLI commands |
 | `docs/rules.txt` | Public-contract TDD rules, harmlessness vetting, swap rules, and release trust boundary |
 | `docs/llms.txt` | Compact machine index of public files |
 | `docs/DESIGN.md` | Architectural blueprint for oracle-backed drop-in targets, vetting receipts, import swapping, and export |
-| `targets/` | Per-target directories (`target.json`, `README.md`, `src/`, `tests/`) |
+| `targets/` | Per-target directories (`target.json`, `README.md`, `vetting.json`, `src/`, `upstream_tests/`, `added_tests/`, `waivers.json`) |
 | `tests/` | Fast public-interface test suite (`test_dropin.py`) |
+| `.github/workflows/ci.yml` | CI workflow running `pytest -q tests`, active-target `dropin audit` receipt checks, and target swap suites |

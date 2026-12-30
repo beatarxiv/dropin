@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install test dependencies
+        run: python3 -m pip install --upgrade pip pytest mdurl==0.1.2
+
+      - name: Run core dropin test suite
+        run: TMPDIR=/dev/shm python3 -m pytest -q tests
+
+      - name: Audit active targets and verify pinned vetting receipts
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from dropin.vetting import audit_harmlessness
+
+          targets_root = Path("targets")
+          active_targets = []
+          for meta_path in sorted(targets_root.glob("*/target.json")):
+              meta = json.loads(meta_path.read_text(encoding="utf-8"))
+              if meta.get("status") != "active":
+                  continue
+              tdir = meta_path.parent
+              active_targets.append(tdir.name)
+              receipt_path = tdir / "vetting.json"
+              assert receipt_path.is_file(), f"missing vetting.json for active target {tdir.name}"
+              receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+              allowed = set(receipt["allowed_imports"]) if receipt.get("allowed_imports") is not None else None
+              report = audit_harmlessness(tdir / "src", allowed_imports=allowed)
+              assert report.passed, f"audit failed for {tdir.name}: {report.findings}"
+              assert report.tree_sha256 == receipt["tree_sha256"], (
+                  f"stale vetting receipt for {tdir.name}: live={report.tree_sha256} != receipt={receipt['tree_sha256']}"
+              )
+              print(f"OK {tdir.name}: {report.policy_version} tree_sha256={report.tree_sha256} files={len(report.files_scanned)}")
+          assert active_targets, "expected at least one active target under targets/"
+          PY
+
+      - name: Verify mdurl drop-in target tests via dropin swap
+        run: |
+          TMPDIR=/dev/shm python3 -m dropin swap mdurl=targets/mdurl/src/mdurl -- \
+            python3 -m pytest -q targets/mdurl/upstream_tests targets/mdurl/added_tests

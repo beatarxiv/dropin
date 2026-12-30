@@ -560,3 +560,39 @@ def test_cli_audit_swap_target_and_activate(tmp_path: Path) -> None:
     assert activate_proc.returncode == 0
     activated_meta = json.loads((target_dir / "target.json").read_text(encoding="utf-8"))
     assert activated_meta["status"] == "active"
+
+
+def test_active_mdurl_pilot_target_vetting_and_swap() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    target_dir = repo_root / "targets" / "mdurl"
+    meta = json.loads((target_dir / "target.json").read_text(encoding="utf-8"))
+    assert meta["status"] == TargetStatus.ACTIVE.value
+
+    receipt = json.loads((target_dir / "vetting.json").read_text(encoding="utf-8"))
+    assert receipt["schema"] == VETTING_SCHEMA
+    assert receipt["policy_version"] == VETTING_POLICY_VERSION
+    assert receipt["passed"] is True
+    assert receipt["finding_count"] == 0
+
+    allowed = set(receipt["allowed_imports"]) if receipt["allowed_imports"] is not None else None
+    report = audit_harmlessness(target_dir / "src", allowed_imports=allowed)
+    assert report.passed is True
+    assert report.tree_sha256 == receipt["tree_sha256"]
+
+    swap_res = run_with_swap(
+        {"mdurl": target_dir / "src" / "mdurl"},
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            str(target_dir / "upstream_tests"),
+            str(target_dir / "added_tests"),
+        ],
+        cwd=repo_root,
+        capture_output=True,
+    )
+    assert swap_res.ok is True
+    assert swap_res.verdict == SwapVerdict.EXERCISED
+    assert swap_res.exercised_modules == ("mdurl",)
+

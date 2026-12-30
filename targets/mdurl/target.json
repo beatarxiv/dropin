@@ -1,0 +1,9 @@
+{
+  "schema": "dropin-target/1",
+  "name": "mdurl",
+  "source": "https://github.com/executablebooks/mdurl/tree/0.1.2",
+  "from_kolmolib": null,
+  "kolmolib_path": null,
+  "created_at_utc": "2026-12-30T05:21:52.863717+00:00",
+  "status": "active"
+}

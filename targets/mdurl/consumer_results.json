@@ -1,0 +1,375 @@
+{
+  "target": "mdurl",
+  "upstream_version": "0.1.2",
+  "python_version": "3.13.15",
+  "candidate_tree_sha256": "cc4dc6f07dea7b159a6baeec3f2079e054f60ca9ad470b8a1517d7006c98878a",
+  "candidate_init_sha256": "ba6f33e47249ab479e7bc57bf4249756a80abe3116d32e3888e43738ce8e9c00",
+  "audit_comparison": {
+    "upstream_passed": false,
+    "upstream_finding_count": 1,
+    "upstream_findings": [
+      {
+        "category": "network",
+        "path": "_encode.py",
+        "line": 5,
+        "symbol": "urllib.parse",
+        "detail": "network module import 'urllib'"
+      }
+    ],
+    "candidate_passed": true,
+    "candidate_policy_version": "dropin-policy/2",
+    "candidate_finding_count": 0
+  },
+  "all_consumers_passed": true,
+  "controls_valid": true,
+  "all_seeded_faults_caught": true,
+  "consumers": [
+    {
+      "consumer": "markdown-it-py",
+      "package": "markdown-it-py==4.2.0",
+      "passed": true,
+      "output_matches_upstream": true,
+      "swap_result": {
+        "exit_code": 0,
+        "hook_loaded": true,
+        "swapped_modules": {
+          "mdurl._decode": {
+            "name": "mdurl._decode",
+            "resolved_file": "targets/mdurl/src/mdurl/_decode.py",
+            "sha256": "36fbe27cd67b26ad7f300c6263c28dc958f6fd72c04ec558332e80a0340bae69"
+          },
+          "mdurl": {
+            "name": "mdurl",
+            "resolved_file": "targets/mdurl/src/mdurl/__init__.py",
+            "sha256": "ba6f33e47249ab479e7bc57bf4249756a80abe3116d32e3888e43738ce8e9c00"
+          },
+          "mdurl._encode": {
+            "name": "mdurl._encode",
+            "resolved_file": "targets/mdurl/src/mdurl/_encode.py",
+            "sha256": "86f30c5d9a67288229bcbe6873a157cd4707317a4b27069453f0814a52b2e701"
+          },
+          "mdurl._format": {
+            "name": "mdurl._format",
+            "resolved_file": "targets/mdurl/src/mdurl/_format.py",
+            "sha256": "c45ec0c028e25d86da2ae350182014d00f4d5b80096926ca9299f16a854c9ab7"
+          },
+          "mdurl._url": {
+            "name": "mdurl._url",
+            "resolved_file": "targets/mdurl/src/mdurl/_url.py",
+            "sha256": "b63d3a3aa08a6339aa542375de71dc4f68b28b4b72076492585c679e1fa0acf9"
+          },
+          "mdurl._parse": {
+            "name": "mdurl._parse",
+            "resolved_file": "targets/mdurl/src/mdurl/_parse.py",
+            "sha256": "894025de7152b5a71ecd053148bd45a5251de23337936e9cec12dd497d6815f3"
+          }
+        },
+        "exercised_modules": [
+          "mdurl"
+        ],
+        "unexercised_modules": [],
+        "verdict": "exercised"
+      },
+      "init_sha256_verified": true
+    },
+    {
+      "consumer": "mdit-py-plugins",
+      "package": "mdit-py-plugins==0.6.1",
+      "passed": true,
+      "output_matches_upstream": true,
+      "swap_result": {
+        "exit_code": 0,
+        "hook_loaded": true,
+        "swapped_modules": {
+          "mdurl._decode": {
+            "name": "mdurl._decode",
+            "resolved_file": "targets/mdurl/src/mdurl/_decode.py",
+            "sha256": "36fbe27cd67b26ad7f300c6263c28dc958f6fd72c04ec558332e80a0340bae69"
+          },
+          "mdurl": {
+            "name": "mdurl",
+            "resolved_file": "targets/mdurl/src/mdurl/__init__.py",
+            "sha256": "ba6f33e47249ab479e7bc57bf4249756a80abe3116d32e3888e43738ce8e9c00"
+          },
+          "mdurl._encode": {
+            "name": "mdurl._encode",
+            "resolved_file": "targets/mdurl/src/mdurl/_encode.py",
+            "sha256": "86f30c5d9a67288229bcbe6873a157cd4707317a4b27069453f0814a52b2e701"
+          },
+          "mdurl._format": {
+            "name": "mdurl._format",
+            "resolved_file": "targets/mdurl/src/mdurl/_format.py",
+            "sha256": "c45ec0c028e25d86da2ae350182014d00f4d5b80096926ca9299f16a854c9ab7"
+          },
+          "mdurl._url": {
+            "name": "mdurl._url",
+            "resolved_file": "targets/mdurl/src/mdurl/_url.py",
+            "sha256": "b63d3a3aa08a6339aa542375de71dc4f68b28b4b72076492585c679e1fa0acf9"
+          },
+          "mdurl._parse": {
+            "name": "mdurl._parse",
+            "resolved_file": "targets/mdurl/src/mdurl/_parse.py",
+            "sha256": "894025de7152b5a71ecd053148bd45a5251de23337936e9cec12dd497d6815f3"
+          }
+        },
+        "exercised_modules": [
+          "mdurl"
+        ],
+        "unexercised_modules": [],
+        "verdict": "exercised"
+      },
+      "init_sha256_verified": true
+    },
+    {
+      "consumer": "rich",
+      "package": "rich==15.0.0",
+      "passed": true,
+      "output_matches_upstream": true,
+      "swap_result": {
+        "exit_code": 0,
+        "hook_loaded": true,
+        "swapped_modules": {
+          "mdurl._decode": {
+            "name": "mdurl._decode",
+            "resolved_file": "targets/mdurl/src/mdurl/_decode.py",
+            "sha256": "36fbe27cd67b26ad7f300c6263c28dc958f6fd72c04ec558332e80a0340bae69"
+          },
+          "mdurl": {
+            "name": "mdurl",
+            "resolved_file": "targets/mdurl/src/mdurl/__init__.py",
+            "sha256": "ba6f33e47249ab479e7bc57bf4249756a80abe3116d32e3888e43738ce8e9c00"
+          },
+          "mdurl._encode": {
+            "name": "mdurl._encode",
+            "resolved_file": "targets/mdurl/src/mdurl/_encode.py",
+            "sha256": "86f30c5d9a67288229bcbe6873a157cd4707317a4b27069453f0814a52b2e701"
+          },
+          "mdurl._format": {
+            "name": "mdurl._format",
+            "resolved_file": "targets/mdurl/src/mdurl/_format.py",
+            "sha256": "c45ec0c028e25d86da2ae350182014d00f4d5b80096926ca9299f16a854c9ab7"
+          },
+          "mdurl._url": {
+            "name": "mdurl._url",
+            "resolved_file": "targets/mdurl/src/mdurl/_url.py",
+            "sha256": "b63d3a3aa08a6339aa542375de71dc4f68b28b4b72076492585c679e1fa0acf9"
+          },
+          "mdurl._parse": {
+            "name": "mdurl._parse",
+            "resolved_file": "targets/mdurl/src/mdurl/_parse.py",
+            "sha256": "894025de7152b5a71ecd053148bd45a5251de23337936e9cec12dd497d6815f3"
+          }
+        },
+        "exercised_modules": [
+          "mdurl"
+        ],
+        "unexercised_modules": [],
+        "verdict": "exercised"
+      },
+      "init_sha256_verified": true
+    },
+    {
+      "consumer": "textual",
+      "package": "textual==8.2.8",
+      "passed": true,
+      "output_matches_upstream": true,
+      "swap_result": {
+        "exit_code": 0,
+        "hook_loaded": true,
+        "swapped_modules": {
+          "mdurl._decode": {
+            "name": "mdurl._decode",
+            "resolved_file": "targets/mdurl/src/mdurl/_decode.py",
+            "sha256": "36fbe27cd67b26ad7f300c6263c28dc958f6fd72c04ec558332e80a0340bae69"
+          },
+          "mdurl": {
+            "name": "mdurl",
+            "resolved_file": "targets/mdurl/src/mdurl/__init__.py",
+            "sha256": "ba6f33e47249ab479e7bc57bf4249756a80abe3116d32e3888e43738ce8e9c00"
+          },
+          "mdurl._encode": {
+            "name": "mdurl._encode",
+            "resolved_file": "targets/mdurl/src/mdurl/_encode.py",
+            "sha256": "86f30c5d9a67288229bcbe6873a157cd4707317a4b27069453f0814a52b2e701"
+          },
+          "mdurl._format": {
+            "name": "mdurl._format",
+            "resolved_file": "targets/mdurl/src/mdurl/_format.py",
+            "sha256": "c45ec0c028e25d86da2ae350182014d00f4d5b80096926ca9299f16a854c9ab7"
+          },
+          "mdurl._url": {
+            "name": "mdurl._url",
+            "resolved_file": "targets/mdurl/src/mdurl/_url.py",
+            "sha256": "b63d3a3aa08a6339aa542375de71dc4f68b28b4b72076492585c679e1fa0acf9"
+          },
+          "mdurl._parse": {
+            "name": "mdurl._parse",
+            "resolved_file": "targets/mdurl/src/mdurl/_parse.py",
+            "sha256": "894025de7152b5a71ecd053148bd45a5251de23337936e9cec12dd497d6815f3"
+          }
+        },
+        "exercised_modules": [
+          "mdurl"
+        ],
+        "unexercised_modules": [],
+        "verdict": "exercised"
+      },
+      "init_sha256_verified": true
+    }
+  ],
+  "negative_controls": {
+    "broken_replacement": [
+      {
+        "consumer": "negative_control_broken_markdown-it-py",
+        "package": "markdown-it-py==4.2.0",
+        "passed": false,
+        "output_matches_upstream": false,
+        "swap_result": {
+          "exit_code": 1,
+          "hook_loaded": true,
+          "swapped_modules": {
+            "mdurl": {
+              "name": "mdurl",
+              "resolved_file": "/dev/shm/dropin_mdurl_broken_snxywjjl/mdurl/__init__.py",
+              "sha256": "a6d63dcdac8a7e4edac5f00ef67ad81da89fe2ade09cec1e18b380d18bcc1ede"
+            }
+          },
+          "exercised_modules": [
+            "mdurl"
+          ],
+          "unexercised_modules": [],
+          "verdict": "failed"
+        }
+      },
+      {
+        "consumer": "negative_control_broken_rich",
+        "package": "rich==15.0.0",
+        "passed": false,
+        "output_matches_upstream": false,
+        "swap_result": {
+          "exit_code": 1,
+          "hook_loaded": true,
+          "swapped_modules": {
+            "mdurl": {
+              "name": "mdurl",
+              "resolved_file": "/dev/shm/dropin_mdurl_broken_snxywjjl/mdurl/__init__.py",
+              "sha256": "a6d63dcdac8a7e4edac5f00ef67ad81da89fe2ade09cec1e18b380d18bcc1ede"
+            }
+          },
+          "exercised_modules": [
+            "mdurl"
+          ],
+          "unexercised_modules": [],
+          "verdict": "failed"
+        }
+      }
+    ],
+    "isolated_python": {
+      "consumer": "negative_control_isolated_python",
+      "package": "markdown-it-py==4.2.0",
+      "passed": false,
+      "output_matches_upstream": true,
+      "swap_result": {
+        "exit_code": 0,
+        "hook_loaded": false,
+        "swapped_modules": {},
+        "exercised_modules": [],
+        "unexercised_modules": [
+          "mdurl"
+        ],
+        "verdict": "unexercised"
+      }
+    }
+  },
+  "seeded_faults": [
+    {
+      "fault": "fault_xss_angle_bracket_unescaped",
+      "caught": true,
+      "exit_code": 1,
+      "verdict": "failed",
+      "exercised_modules": [
+        "mdurl"
+      ]
+    },
+    {
+      "fault": "fault_overlong_utf8_decodes_slash",
+      "caught": true,
+      "exit_code": 1,
+      "verdict": "failed",
+      "exercised_modules": [
+        "mdurl"
+      ]
+    },
+    {
+      "fault": "fault_authority_ignores_slash_before_at",
+      "caught": true,
+      "exit_code": 1,
+      "verdict": "failed",
+      "exercised_modules": [
+        "mdurl"
+      ]
+    }
+  ],
+  "benchmarks": {
+    "encode_mixed_unicode_escaped": {
+      "n_items": 4000,
+      "repeats": 5,
+      "upstream_median_ms": 46.147,
+      "dropin_median_ms": 13.402,
+      "speedup": 3.44,
+      "upstream_peak_bytes": 592424,
+      "dropin_peak_bytes": 593799,
+      "peak_memory_ratio": 1.002,
+      "upstream_retained_bytes": 0,
+      "dropin_retained_bytes": 0
+    },
+    "encode_pure_ascii": {
+      "n_items": 4000,
+      "repeats": 5,
+      "upstream_median_ms": 40.911,
+      "dropin_median_ms": 9.753,
+      "speedup": 4.19,
+      "upstream_peak_bytes": 564267,
+      "dropin_peak_bytes": 565233,
+      "peak_memory_ratio": 1.002,
+      "upstream_retained_bytes": 0,
+      "dropin_retained_bytes": 0
+    },
+    "decode_percent_utf8": {
+      "n_items": 4000,
+      "repeats": 5,
+      "upstream_median_ms": 20.57,
+      "dropin_median_ms": 14.393,
+      "speedup": 1.43,
+      "upstream_peak_bytes": 522047,
+      "dropin_peak_bytes": 511727,
+      "peak_memory_ratio": 0.98,
+      "upstream_retained_bytes": 0,
+      "dropin_retained_bytes": 0
+    },
+    "parse_and_format": {
+      "n_items": 4000,
+      "repeats": 5,
+      "upstream_median_ms": 23.482,
+      "dropin_median_ms": 16.636,
+      "speedup": 1.41,
+      "upstream_peak_bytes": 510174,
+      "dropin_peak_bytes": 510509,
+      "peak_memory_ratio": 1.001,
+      "upstream_retained_bytes": 0,
+      "dropin_retained_bytes": 0
+    },
+    "parse_fresh_schemes_memory": {
+      "n_items": 5000,
+      "repeats": 5,
+      "upstream_median_ms": 25.637,
+      "dropin_median_ms": 13.371,
+      "speedup": 1.92,
+      "upstream_peak_bytes": 885409,
+      "dropin_peak_bytes": 2634,
+      "peak_memory_ratio": 0.003,
+      "upstream_retained_bytes": 882884,
+      "dropin_retained_bytes": 0
+    }
+  }
+}
