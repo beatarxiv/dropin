@@ -1,0 +1,24 @@
+# dropin
+
+> Workshop for vetted, interchangeable drop-in replacements of existing
+> libraries and tools (sourced from GitHub repos, PyPI packages, Python
+> stdlib, or kolmolib outputs—anything with a concrete behavioral oracle
+> and test suite). Uses public-contract TDD, static harmlessness vetting,
+> and transparent import swapping. Greenfield or creative projects without
+> an executable oracle belong to a different kind of join.txt.
+
+- [Join dropin](join.txt): scope, overview, volunteer roles, targeting an existing library or tool, and CLI commands
+- [Rules and vetting protocol](rules.txt): oracle requirement, TDD standards, AST harmlessness audit, vetting.json schema, dropin swap, and release trust boundary
+- [Architecture and design](DESIGN.md): oracle-backed drop-in pipeline, vetting receipts, import-hook mechanics, and planned package export / static site
+- [Targets guide](../targets/README.md): target directory layout and provenance metadata
+- [Repository README](../README.md): quickstart and repository map
+
+## Sibling Projects
+
+- [kolmolib](../kolmolib/README.md): Stage 1 Kraft-verified AST-PCFG MDL library compression benchmark
+- [seed42](../seed42/docs/join.txt): MDL program discovery for data-generating processes
+- [onebetter](../onebetter/README.md): BeatArXiv mathematical scoreboard mirror
+
+## Attribution
+
+Alexander Richard Towell (`lex@metafunctor.com`) with AI agents (Shannon).

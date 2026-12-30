@@ -1,0 +1,12 @@
+# Generated site output, packaging builds, local notes, and caches
+site/
+dist/
+build/
+*.egg-info/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+HANDOFF.local.md
+*.local.md

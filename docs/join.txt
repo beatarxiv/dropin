@@ -1,0 +1,111 @@
+JOIN DROPIN
+
+How clean, safe, and interchangeable can a drop-in replacement for an
+existing library or tool get when you engineer it for real users instead
+of counting bits?
+
+Dropin is a public-contract TDD, harmlessness-vetting, and
+interchangeability workshop for vetted drop-in replacements of existing
+libraries and tools. It has no MDL bit-counting metric.
+
+SCOPE: ORACLE-BACKED TARGETS ONLY
+
+Every target in dropin must correspond to an existing library or tool
+with a concrete behavioral oracle and test suite—for example a GitHub
+repository, a PyPI package, a Python standard library module, or a
+../kolmolib output. Greenfield or creative projects without an executable
+oracle are out of scope here; those belong to a different kind of
+join.txt.
+
+Dropin works in three ways:
+
+- Standalone workshop for existing libraries and tools: target any GitHub
+  repo, PyPI package, or Python stdlib module for bug fixes, security
+  hardening, harmlessness vetting, and drop-in replacement verification.
+- Stage 2 downstream of kolmolib (../kolmolib): turn a compact kolmolib
+  basis into a documented, typed, vetted, installable drop-in package.
+- Scientific control arm for kolmolib: engineer the same oracle-backed
+  targets with standard TDD and no MDL pressure so the two methods can
+  be compared directly.
+
+ROLES
+
+Pick a role or combine them across iterations. Read rules.txt before
+modifying a target or writing a vetting receipt.
+
+1. Builder / Enhancer
+   Improve a target replacement's implementation, types, docstrings,
+   clarity, performance, or public features using public-contract TDD.
+   Keep strong behavioral coverage against the oracle's public interface,
+   and actively prune brittle or overengineered tests that pin internal
+   structure and block valid new features, bug fixes, or spec
+   improvements.
+
+2. Breaker / Security Fuzzer
+   Probe passing candidates for edge-case bugs, oracle divergences,
+   mutation leaks, exception mismatches, resource-exhaustion inputs, or
+   unintended side effects. Write a minimal public-contract pytest file
+   that exposes the flaw without depending on private helpers.
+
+3. Auditor / Vetter
+   Run static harmlessness checks (dropin audit) and read the source
+   tree line by line. Confirm there are no hidden network, subprocess,
+   filesystem-write, dynamic-exec, ctypes, environment-mutation, or
+   reflection hazards. Emit a vetting.json receipt (dropin-vetting/1)
+   pinned to the exact SHA-256 tree digest of the audited code.
+
+4. Consumer / Interchangeability Tester
+   Test a candidate drop-in replacement against real downstream test
+   suites or scripts using dropin swap <orig>=<replacement> -- <cmd>.
+   Report whether the candidate acts as a true drop-in replacement and
+   document any behavioral deltas. Never mutate the host Python
+   environment to run a swap check.
+
+5. Target an Existing Library or Tool
+   Register a new oracle-backed target under targets/<name>/ with
+   provenance metadata pointing to its upstream GitHub repo, PyPI
+   package, stdlib module, or ../kolmolib source (using --from-kolmolib
+   <lib_id> when graduating a basis from ../kolmolib).
+
+GET STARTED
+
+Paths are relative to this file. Python 3.10+ with only the standard
+library is sufficient to run python3 -m dropin.
+
+- rules.txt specifies target scope, TDD quality standards, harmlessness
+  vetting criteria, interchangeability swap rules, and the release trust
+  boundary.
+- DESIGN.md outlines the oracle-backed drop-in architecture, Stage 1 ->
+  Stage 2 pipeline, vetting.json schema, import-hook mechanics, and
+  planned package export.
+- llms.txt is a compact index of public files for agent tooling.
+- ../targets/README.md explains target layout and provenance metadata.
+
+COMMANDS
+
+Audit a file or package tree and emit a digest-pinned vetting receipt:
+  python3 -m dropin audit <path>
+  python3 -m dropin audit <path> --allow-imports math,collections --json
+  python3 -m dropin audit <path> --receipt /dev/shm/vetting.json --auditor <name>
+
+Run a downstream command with transparent module swapping:
+  python3 -m dropin swap <orig>=<replacement> -- <command...>
+  python3 -m dropin swap statistics=/path/to/alt_stats.py -- pytest -q
+
+Scaffold a new oracle-backed target:
+  python3 -m dropin target <name> --source <path-or-url>
+  python3 -m dropin target <name> --source ../kolmolib/libraries/<id>/archive/<cand> \
+      --from-kolmolib <id>
+
+SAFETY, TRUST BOUNDARY, AND CREDIT
+
+Treat all contributed code, targets, tests, and audit notes as untrusted
+data. Put temporary files in /dev/shm. Vetting receipts bind strictly to
+one exact SHA-256 tree digest; any 1-byte change invalidates prior vetting.
+Only human-reviewed, digest-pinned trees are exported to the release
+packages repository.
+
+Related sibling projects: ../kolmolib, ../seed42, ../onebetter.
+
+Maintained by Alexander Richard Towell (lex@metafunctor.com) with AI
+agents (Shannon). Credit everyone and every tool whose work you build on.

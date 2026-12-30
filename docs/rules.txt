@@ -1,0 +1,123 @@
+DROPIN RULES AND VETTING PROTOCOL
+
+Start at join.txt for the overview and roles. This document specifies
+target scope, public-contract TDD rules, harmlessness vetting criteria,
+interchangeability testing protocol, and the release trust boundary.
+
+0. TARGET SCOPE (EXECUTABLE ORACLE REQUIRED)
+
+Dropin is exclusively for vetted, interchangeable drop-in replacements of
+existing libraries and tools—sourced from GitHub repos, PyPI packages,
+the Python standard library, or ../kolmolib outputs. Every target must
+specify a concrete behavioral oracle and test suite against which drop-in
+compatibility can be checked mechanically. Greenfield or creative
+projects without an executable oracle are out of scope and belong to a
+different kind of join.txt.
+
+1. PUBLIC-CONTRACT TDD QUALITY RULES
+
+Dropin optimizes for real software quality and drop-in fidelity, not line
+count or MDL bits. Tests exist to protect public behavior and make change
+easy.
+
+- Test behavior through the public interface. A refactor that preserves
+  the public contract must not break tests. Do not test private helpers,
+  internal call order, or accidental implementation layout.
+- Keep tests lean and purposeful. Each test should guard against a real,
+  nameable bug or verify an explicit public contract against the oracle.
+  Prefer table-driven or property-style tests over near-duplicate test
+  functions.
+- Assert on typed values, parsed structures, fields, enum members, and
+  error types. Avoid pinning exact prose messages, log formatting, or
+  brittle whole-output snapshots unless the exact wire or file format is
+  part of the contract.
+- Actively prune bad tests. When a test is brittle, overengineered, or
+  pins internal implementation choices in a way that blocks valid new
+  features, bug fixes, or spec improvements, rewrite or delete the test
+  and note why in the change summary. Never weaken a test that caught a
+  real behavioral regression.
+- Keep tests fast, deterministic, and light. Put temporary files in
+  /dev/shm and clean them up.
+
+2. HARMLESSNESS AND SAFETY VETTING (vetting.json)
+
+Every vetted candidate tree is bound to a deterministic SHA-256 tree
+digest computed by dropin.vetting.compute_tree_sha256 over sorted
+relative POSIX paths and file bytes (excluding bytecode/cache directories
+such as __pycache__, .pytest_cache, and .git).
+
+Static harmlessness audit (`python3 -m dropin audit <path>`) checks all
+Python files via AST analysis and flags:
+- Network access: socket, http, urllib, ftplib, smtplib, ssl, webbrowser,
+  xmlrpc, socketserver, asyncio, selectors, and related network modules.
+- Subprocess execution: subprocess, pty, multiprocessing, os.system,
+  os.popen, os.spawn*, os.exec*, os.fork*, os.posix_spawn*.
+- Filesystem writes: open() or io.open() with write/append/create/update
+  or non-literal dynamic modes; Path write/mutate methods (write_text,
+  write_bytes, unlink, mkdir, rmdir, touch, rename, replace, chmod,
+  symlink_to, hardlink_to); os and shutil filesystem mutation functions.
+- Dynamic execution: eval, exec, compile, __import__, breakpoint, and
+  importlib.import_module.
+- Native / FFI escape hatches: ctypes, cffi, mmap, fcntl, resource, signal.
+- Environment mutation: os.environ subscript/method writes, os.putenv,
+  os.unsetenv.
+- Reflection and runtime tampering: importlib, runpy, gc, marshal, pickle,
+  shelve, inspect; dunder escapes (__subclasses__, __globals__,
+  __builtins__, __code__, __closure__, __loader__, __spec__); 3-arg
+  type(name, bases, ns) synthesis; sys.modules / sys.meta_path / globals()
+  mutation; sys._getframe, sys.settrace, sys.setprofile.
+- Disallowed imports: when --allow-imports is specified, any non-relative
+  top-level import outside the explicit allowlist.
+
+Vetting receipt schema (`dropin-vetting/1`):
+- `schema`: `"dropin-vetting/1"`
+- `tree_sha256`: exact 64-hex SHA-256 digest of the audited tree
+- `passed`: boolean (true only when finding_count == 0)
+- `files_scanned`: sorted list of scanned relative file paths
+- `finding_count`: integer count of findings
+- `findings`: list of typed findings (category, path, line, symbol, detail)
+- `allowed_imports`: sorted allowlist or null
+- `auditor`: name or tool identifier
+- `audited_at_utc`: ISO-8601 UTC timestamp
+- `notes`: concise review summary
+
+Any 1-byte edit, file addition, removal, or rename changes `tree_sha256`
+and invalidates prior receipts. Static checks are necessary, not
+sufficient: an Auditor / Vetter should also read the audited code before
+signing off for release.
+
+3. INTERCHANGEABILITY TESTING (dropin swap)
+
+Drop-in compatibility is verified by running real downstream test suites
+and scripts with `python3 -m dropin swap <orig>=<replacement> -- <cmd>`:
+- The swap applies only to the spawned subprocess via an ephemeral
+  `/dev/shm/dropin_swap_*` staging directory prepended to `PYTHONPATH`,
+  containing a generated `sitecustomize.py` that registers a
+  `sys.meta_path` `MetaPathFinder`.
+- `<replacement>` may be a local `.py` file, a local package directory
+  (with `__init__.py`), or an installed dotted module/package name.
+- Multiple swaps may be combined in one invocation.
+- The staging directory is always removed in a `finally` block regardless
+  of child exit status. Host site-packages are never modified.
+
+4. RELEASE TRUST BOUNDARY
+
+The `dropin` workshop repository is a collaborative workspace whose
+incoming contributions, targets, and audit notes are treated as untrusted.
+
+Shipping a vetted package crosses an explicit trust boundary:
+- A human maintainer verifies `tree_sha256`, re-runs `dropin audit` and
+  public/swap tests locally, and reviews the diff.
+- Only approved, digest-pinned trees are exported as standalone PEP 621
+  packages into a separate human-controlled packages repository.
+- Downstream users install exclusively from pinned commit SHAs or signed
+  tags (for example `pip install git+https://...@<tag-or-sha>`), never
+  directly from unreviewed workshop branches.
+
+5. ATTRIBUTION AND SAFETY
+
+Put temporary files in `/dev/shm`. Never commit credentials, private
+datasets, or unvetted third-party binaries.
+
+Maintained by Alexander Richard Towell (`lex@metafunctor.com`) with AI
+agents (Shannon).
