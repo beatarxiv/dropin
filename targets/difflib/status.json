@@ -1,0 +1,155 @@
+{
+  "schema": "dropin-status/1",
+  "target": "difflib",
+  "package_name": "difflib",
+  "harmlessness_profile": "pure",
+  "verified_at_utc": "2026-12-30T11:54:07.944690+00:00",
+  "passed": true,
+  "vetting": {
+    "passed": true,
+    "harmlessness_profile": "pure",
+    "policy_version": "dropin-policy/3",
+    "tree_sha256": "89458cbf9c9750e8f7331747cafdc8a3fd56c24a6a85417b999643b4f932c9ad",
+    "files_scanned": [
+      "difflib/__init__.py"
+    ],
+    "finding_count": 0,
+    "findings": [],
+    "allowed_imports": [
+      "__future__",
+      "collections",
+      "heapq",
+      "itertools",
+      "re",
+      "types",
+      "typing"
+    ],
+    "receipt_present": true,
+    "receipt_matches": true,
+    "receipt_detail": "vetting.json matches live tree_sha256 with passed=true"
+  },
+  "upstream": {
+    "total": 37,
+    "unmodified_passed": 37,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "waived_failed": [],
+    "unwaived_failed": [],
+    "invalid_waivers": [],
+    "unused_waivers": [],
+    "passed": true
+  },
+  "added": {
+    "total": 13,
+    "passed": 13,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "failed_tests": [],
+    "error_tests": [],
+    "skipped_tests": [],
+    "ok": true
+  },
+  "swap_checks": [
+    {
+      "name": "unittest assertMultiLineEqual (ndiff)",
+      "passed": true,
+      "verdict": "exercised",
+      "exit_code": 0,
+      "hook_loaded": true,
+      "exercised_modules": [
+        "difflib"
+      ],
+      "unexercised_modules": [],
+      "swapped_modules": {
+        "difflib": {
+          "name": "difflib",
+          "resolved_file": "targets/difflib/src/difflib/__init__.py",
+          "sha256": "7819fc0f821f0a3bcaeb04ca0674de159ba99b181be99172ee03165551d439ed"
+        }
+      },
+      "detail": "swap exercised and command exited 0"
+    },
+    {
+      "name": "doctest output_difference (unified_diff, context_diff, ndiff)",
+      "passed": true,
+      "verdict": "exercised",
+      "exit_code": 0,
+      "hook_loaded": true,
+      "exercised_modules": [
+        "difflib"
+      ],
+      "unexercised_modules": [],
+      "swapped_modules": {
+        "difflib": {
+          "name": "difflib",
+          "resolved_file": "targets/difflib/src/difflib/__init__.py",
+          "sha256": "7819fc0f821f0a3bcaeb04ca0674de159ba99b181be99172ee03165551d439ed"
+        }
+      },
+      "detail": "swap exercised and command exited 0"
+    },
+    {
+      "name": "pytest explains a failed comparison of texts (ndiff)",
+      "passed": true,
+      "verdict": "exercised",
+      "exit_code": 0,
+      "hook_loaded": true,
+      "exercised_modules": [
+        "difflib"
+      ],
+      "unexercised_modules": [],
+      "swapped_modules": {
+        "difflib": {
+          "name": "difflib",
+          "resolved_file": "targets/difflib/src/difflib/__init__.py",
+          "sha256": "7819fc0f821f0a3bcaeb04ca0674de159ba99b181be99172ee03165551d439ed"
+        }
+      },
+      "detail": "swap exercised and command exited 0"
+    },
+    {
+      "name": "mypy best_matches (SequenceMatcher)",
+      "passed": true,
+      "verdict": "exercised",
+      "exit_code": 0,
+      "hook_loaded": true,
+      "exercised_modules": [
+        "difflib"
+      ],
+      "unexercised_modules": [],
+      "swapped_modules": {
+        "difflib": {
+          "name": "difflib",
+          "resolved_file": "targets/difflib/src/difflib/__init__.py",
+          "sha256": "7819fc0f821f0a3bcaeb04ca0674de159ba99b181be99172ee03165551d439ed"
+        }
+      },
+      "detail": "swap exercised and command exited 0"
+    },
+    {
+      "name": "textual suggestions (get_close_matches)",
+      "passed": true,
+      "verdict": "exercised",
+      "exit_code": 0,
+      "hook_loaded": true,
+      "exercised_modules": [
+        "difflib"
+      ],
+      "unexercised_modules": [],
+      "swapped_modules": {
+        "difflib": {
+          "name": "difflib",
+          "resolved_file": "targets/difflib/src/difflib/__init__.py",
+          "sha256": "7819fc0f821f0a3bcaeb04ca0674de159ba99b181be99172ee03165551d439ed"
+        }
+      },
+      "detail": "swap exercised and command exited 0"
+    }
+  ],
+  "swap_checks_skipped": false,
+  "failure_reasons": []
+}
