@@ -31,11 +31,22 @@ easy.
   error types. Avoid pinning exact prose messages, log formatting, or
   brittle whole-output snapshots unless the exact wire or file format is
   part of the contract.
-- Actively prune bad tests. When a test is brittle, overengineered, or
-  pins internal implementation choices in a way that blocks valid new
-  features, bug fixes, or spec improvements, rewrite or delete the test
-  and note why in the change summary. Never weaken a test that caught a
-  real behavioral regression.
+- Actively prune bad tests—with a clear split between **upstream ground-truth
+  tests** and **newly added tests**:
+  - Keep the original upstream test suite frozen and passing by default
+    (`upstream_tests/`). Maintaining 100% compatibility with upstream tests is
+    the starting ground-truth bar—including subtle or security-relevant checks
+    whose intent may not be obvious at first glance.
+  - Improve coverage by adding behavioral, integration, property, and security
+    tests in a separate layer (`added_tests/`), where brittle or overengineered
+    tests can be freely rewritten or pruned.
+  - Never silently edit or delete an upstream test. If an upstream test is
+    genuinely white-box (pinning private helpers or internal layout rather than
+    public or security behavior), propose an explicit, audited waiver naming
+    the exact upstream test, why it is non-contractual, and the behavioral
+    replacement—keeping the unmodified upstream pass rate visible alongside
+    any audited waivers.
+  - Never weaken a test that caught a real behavioral or security regression.
 - Keep tests fast, deterministic, and light. Put temporary files in
   /dev/shm and clean them up.
 
