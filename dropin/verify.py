@@ -23,6 +23,7 @@ from .targets import (
     resolve_target_test_dirs,
 )
 from .vetting import (
+    VETTING_POLICY_VERSION,
     VettingFinding,
     audit_harmlessness,
     load_vetting_receipt,
@@ -495,6 +496,13 @@ def _check_existing_vetting_receipt(
         return (True, False, f"invalid vetting.json: {exc}")
     if not receipt.passed:
         return (True, False, "vetting.json records passed != true")
+    if receipt.policy_version != VETTING_POLICY_VERSION:
+        return (
+            True,
+            False,
+            f"vetting.json was issued under {receipt.policy_version!r}, but the rules are now "
+            f"{VETTING_POLICY_VERSION!r}; review the source and issue a new receipt",
+        )
     if receipt.tree_sha256 != live_sha256:
         return (
             True,

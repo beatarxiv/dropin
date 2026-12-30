@@ -6,7 +6,7 @@ Clean, stdlib-only, zero-`urllib` drop-in replacement for PyPI [`mdurl==0.1.2`](
 
 - Source: `https://github.com/executablebooks/mdurl/tree/0.1.2`
 - Status: `active` (`target.json`)
-- Vetting receipt: [`vetting.json`](vetting.json) (`dropin-vetting/1`, `policy_version: dropin-policy/2`, 0 findings)
+- Vetting receipt: [`vetting.json`](vetting.json) (`dropin-vetting/1`, `policy_version: dropin-policy/3`, 0 findings)
 - Pilot report & benchmark evidence: [`REPORT.md`](REPORT.md), [`consumer_results.json`](consumer_results.json)
 
 ## Layout

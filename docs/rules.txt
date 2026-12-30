@@ -69,8 +69,10 @@ Coordinate work through normal GitHub Issues and Pull Requests (`Fixes #N`).
 Every vetted candidate tree is read once into an in-memory snapshot (using
 non-following opens to avoid TOCTOU drift) and bound to a deterministic
 SHA-256 tree digest computed by `dropin.vetting.compute_tree_sha256` over
-sorted relative POSIX paths and file bytes (excluding cache directories
-such as `__pycache__`, `.pytest_cache`, and `.git`).
+sorted relative POSIX paths and file bytes. Cache directories such as
+`__pycache__`, `.pytest_cache`, and `.git` are left out, and so is the
+`*.egg-info` directory that `pip install -e .` puts at the root of `src/`.
+Nothing left out of the digest is ever exported.
 
 Static harmlessness audit (`python3 -m dropin audit <path>`) enforces the
 v1 `pure` profile across the entire tree and flags:
@@ -112,7 +114,7 @@ v1 `pure` profile across the entire tree and flags:
 
 Vetting receipt schema (`dropin-vetting/1`):
 - `schema`: `"dropin-vetting/1"`
-- `policy_version`: `"dropin-policy/2"`
+- `policy_version`: `"dropin-policy/3"`
 - `harmlessness_profile`: `"pure"`
 - `tree_sha256`: exact 64-hex SHA-256 digest of the audited tree
 - `passed`: boolean (true only when `finding_count == 0`)
@@ -125,9 +127,10 @@ Vetting receipt schema (`dropin-vetting/1`):
 - `notes`: concise review summary
 
 Any 1-byte edit, file addition, removal, or rename changes `tree_sha256`
-and invalidates prior receipts. Static checks are necessary, not
-sufficient: an Auditor / Vetter should also read the audited code before
-signing off for release.
+and invalidates prior receipts. So does a change to the audit rules, which
+raises `policy_version`. Static checks are necessary, not sufficient: an
+Auditor / Vetter should also read the audited code before signing off for
+release.
 
 3. INTERCHANGEABILITY TESTING (`dropin swap`)
 

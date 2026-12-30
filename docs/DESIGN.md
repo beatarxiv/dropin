@@ -35,15 +35,15 @@
 
 Every audit captures a single non-following in-memory snapshot (`_capture_tree_snapshot`) to eliminate TOCTOU races and computes `compute_tree_sha256(root)`:
 
-- Walks `root` in deterministic sorted POSIX relative-path order (ignoring `__pycache__`, `.pytest_cache`, `.git`, `.mypy_cache`, `.ruff_cache`).
+- Walks `root` in deterministic sorted POSIX relative-path order (ignoring `__pycache__`, `.pytest_cache`, `.git`, `.mypy_cache`, `.ruff_cache`, and the `*.egg-info` directory that `pip install -e .` puts at the root of `src/`). Ignored directories are never exported.
 - Feeds length-framed records `file\0<rel_posix_path>\0<byte_len>\0<raw_bytes>` (plus explicit symlink/special-file records) into SHA-256 so path boundaries cannot collide and any 1-byte edit, rename, addition, or deletion changes the digest.
 
-`audit_harmlessness(root, allowed_imports=...)` rejects non-Python binaries/hooks/executables/symlinks (`.so`, `.pyd`, `.dll`, `.dylib`, `.pth`, `._pth`, `.exe`, `.sh`, `.bat`, `.ps1`, `.pyc`, executable bits, ELF/Mach-O/PE/`#!` headers), parses every `.py` file with Python's `ast` module, tracks import aliases and receiver-aware `Path`/namespace bindings, closes `getattr`/`setattr`/`delattr`/`vars`/`locals`/`globals` reflection bypasses, and returns a typed `VettingReport` whose `.to_receipt(...)` emits `VettingReceipt` (`schema = "dropin-vetting/1"`, `policy_version = "dropin-policy/2"`, `harmlessness_profile = "pure"`):
+`audit_harmlessness(root, allowed_imports=...)` rejects non-Python binaries/hooks/executables/symlinks (`.so`, `.pyd`, `.dll`, `.dylib`, `.pth`, `._pth`, `.exe`, `.sh`, `.bat`, `.ps1`, `.pyc`, executable bits, ELF/Mach-O/PE/`#!` headers), parses every `.py` file with Python's `ast` module, tracks import aliases and receiver-aware `Path`/namespace bindings, closes `getattr`/`setattr`/`delattr`/`vars`/`locals`/`globals` reflection bypasses, and returns a typed `VettingReport` whose `.to_receipt(...)` emits `VettingReceipt` (`schema = "dropin-vetting/1"`, `policy_version = "dropin-policy/3"`, `harmlessness_profile = "pure"`):
 
 ```json
 {
   "schema": "dropin-vetting/1",
-  "policy_version": "dropin-policy/2",
+  "policy_version": "dropin-policy/3",
   "harmlessness_profile": "pure",
   "tree_sha256": "<64-char sha256>",
   "passed": true,
@@ -56,6 +56,8 @@ Every audit captures a single non-following in-memory snapshot (`_capture_tree_s
   "notes": ""
 }
 ```
+
+`policy_version` names the audit rules. It changes whenever they do, and `dropin verify` then treats older receipts as stale until someone reviews the source and issues a new one.
 
 ## 3. Transparent Interchangeability (`dropin swap`)
 

@@ -16,7 +16,8 @@ from pathlib import Path
 from typing import Any
 
 VETTING_SCHEMA = "dropin-vetting/1"
-VETTING_POLICY_VERSION = "dropin-policy/2"
+# Raise this whenever the audit rules change. Receipts issued under another version are stale.
+VETTING_POLICY_VERSION = "dropin-policy/3"
 HARMLESSNESS_PROFILE_PURE = "pure"
 _SHA256_HEX_RE = re.compile(r"[0-9a-f]{64}")
 
@@ -499,6 +500,14 @@ def _read_regular_file_once(path: Path) -> tuple[bytes, int]:
         os.close(fd)
 
 
+def is_generated_dir(name: str, *, at_root: bool) -> bool:
+    """Whether a directory is a cache, or the metadata an editable install puts beside a package.
+
+    These are left out of the digest, so they must never be shipped either.
+    """
+    return name in IGNORED_DIRS or (at_root and name.endswith(".egg-info"))
+
+
 def _capture_tree_snapshot(root: Path) -> _TreeSnapshot:
     """Read every file in ``root`` once into an immutable snapshot and compute its SHA-256."""
     try:
@@ -538,7 +547,7 @@ def _capture_tree_snapshot(root: Path) -> _TreeSnapshot:
                             )
                         )
                     elif dirent.is_dir(follow_symlinks=False):
-                        if dirent.name in IGNORED_DIRS:
+                        if is_generated_dir(dirent.name, at_root=not rel_prefix):
                             continue
                         _walk(Path(dirent.path), rel_posix)
                     elif dirent.is_file(follow_symlinks=False):

@@ -36,10 +36,10 @@ from .targets import (
 )
 from .verify import VerifyReport, verify_target
 from .vetting import (
-    IGNORED_DIRS,
     VettingReceipt,
     audit_harmlessness,
     compute_tree_sha256,
+    is_generated_dir,
     load_vetting_receipt,
 )
 
@@ -204,7 +204,9 @@ def _require_vetted_tree(src_dir: Path, receipt: VettingReceipt) -> None:
 def _locate_source(src_dir: Path, package_name: str) -> Path:
     """Return ``src/<package_name>/`` or ``src/<package_name>.py``, the only entry allowed there."""
     entries = [
-        entry for entry in src_dir.iterdir() if not (entry.name in IGNORED_DIRS and entry.is_dir())
+        entry
+        for entry in src_dir.iterdir()
+        if not (is_generated_dir(entry.name, at_root=True) and entry.is_dir())
     ]
     package, module = src_dir / package_name, src_dir / f"{package_name}.py"
     if entries == [package] and (package / "__init__.py").is_file():
@@ -320,8 +322,18 @@ def _require_no_local_paths(package_dir: Path, target_root: Path) -> None:
             )
 
 
-def _ignore_caches(directory: str, names: list[str]) -> set[str]:
-    return {name for name in names if name in IGNORED_DIRS and Path(directory, name).is_dir()}
+def _copy_vetted_files(src_dir: Path, dest: Path) -> None:
+    """Copy what the digest covers, without file modes."""
+
+    def ignore(directory: str, names: list[str]) -> set[str]:
+        at_root = Path(directory) == src_dir
+        return {
+            name
+            for name in names
+            if is_generated_dir(name, at_root=at_root) and Path(directory, name).is_dir()
+        }
+
+    shutil.copytree(src_dir, dest, ignore=ignore, copy_function=shutil.copyfile)
 
 
 def _rewrite_self_imports(source: bytes, old: str, new: str) -> bytes:
@@ -585,9 +597,7 @@ def export_target(
     with tempfile.TemporaryDirectory(prefix=".staging-", dir=package_dir.parent) as tmp:
         staged = Path(tmp) / "new"
         staged_src = staged / "src"
-        shutil.copytree(
-            src_dir, staged_src, ignore=_ignore_caches, copy_function=shutil.copyfile
-        )
+        _copy_vetted_files(src_dir, staged_src)
         # The target's own tests just ran, so check the copy rather than trust the earlier digest.
         _require_vetted_tree(staged_src, receipt)
 

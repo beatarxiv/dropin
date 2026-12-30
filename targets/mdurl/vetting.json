@@ -1,6 +1,7 @@
 {
   "schema": "dropin-vetting/1",
-  "policy_version": "dropin-policy/2",
+  "policy_version": "dropin-policy/3",
+  "harmlessness_profile": "pure",
   "tree_sha256": "cc4dc6f07dea7b159a6baeec3f2079e054f60ca9ad470b8a1517d7006c98878a",
   "passed": true,
   "files_scanned": [
@@ -21,7 +22,7 @@
     "string",
     "typing"
   ],
-  "auditor": "dropin-pilot (dropin.vetting)",
-  "audited_at_utc": "2026-12-30T05:24:30.490971+00:00",
-  "notes": "Zero-urllib pure-Python drop-in for mdurl==0.1.2; bounded LRU caches; immutable frozenset protocol tables."
+  "auditor": "Shannon (claude)",
+  "audited_at_utc": "2026-12-30T11:17:47.437625+00:00",
+  "notes": "Read all six source files: string handling only, no I/O. Zero-urllib pure-Python drop-in for mdurl==0.1.2; bounded LRU caches; immutable frozenset protocol tables."
 }

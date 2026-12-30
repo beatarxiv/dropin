@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -53,6 +54,16 @@ def test_compute_tree_sha256_deterministic_and_sensitive(tmp_path: Path) -> None
     pycache.mkdir()
     (pycache / "core.cpython-312.pyc").write_bytes(b"cached-bytecode")
     assert compute_tree_sha256(pkg) == digest_1
+
+    # `pip install -e .` writes metadata at the root of src/. The same name deeper down is content.
+    (pkg / "demo.egg-info").mkdir()
+    (pkg / "demo.egg-info" / "PKG-INFO").write_text("Name: demo\n", encoding="utf-8")
+    assert compute_tree_sha256(pkg) == digest_1
+    nested = pkg / "sub" / "demo.egg-info"
+    nested.mkdir(parents=True)
+    (nested / "hidden.py").write_text("X = 1\n", encoding="utf-8")
+    assert compute_tree_sha256(pkg) != digest_1
+    shutil.rmtree(nested.parent)
 
     # A 1-byte source change must change the digest.
     mod.write_text("def add(a: int, b: int) -> int:\n    return a + b \n", encoding="utf-8")
@@ -600,7 +611,18 @@ def test_verify_target_junit_waivers_and_swap(tmp_path: Path) -> None:
     assert passing_report.upstream.unwaived_failed == ()
     assert json.loads((tdir / "status.json").read_text(encoding="utf-8"))["passed"] is True
 
-    # 4. Editing 1 byte in src/ invalidates vetting.json.
+    # 4. A receipt issued under older audit rules does not vouch for the current ones.
+    issued = json.loads((tdir / "vetting.json").read_text(encoding="utf-8"))
+    (tdir / "vetting.json").write_text(
+        json.dumps({**issued, "policy_version": "dropin-policy/2"}), encoding="utf-8"
+    )
+    outdated_report = verify_target(tdir, skip_swap=True)
+    assert outdated_report.vetting.passed is True
+    assert outdated_report.vetting.receipt_matches is False
+    assert outdated_report.passed is False
+    (tdir / "vetting.json").write_text(json.dumps(issued), encoding="utf-8")
+
+    # 5. Editing 1 byte in src/ invalidates vetting.json.
     init_file = tdir / "src" / "mini_calc" / "__init__.py"
     init_file.write_text(init_file.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     stale_report = verify_target(tdir, skip_swap=True)
@@ -729,6 +751,9 @@ def test_exports_share_an_index_and_hide_local_paths(tmp_path: Path) -> None:
         }),
         encoding="utf-8",
     )
+    # Left behind by `pip install -e .`: outside the digest, so it must stay out of the package.
+    (calc / "src" / "calc.egg-info").mkdir()
+    (calc / "src" / "calc.egg-info" / "PKG-INFO").write_text("Name: calc\n", encoding="utf-8")
     first = export_target(calc, out, skip_swap=True)
     assert first.entry.exported_tree_sha256 == first.entry.tree_sha256
     assert (first.package_dir / "LICENSE").read_bytes() == (calc / "LICENSE").read_bytes()
@@ -743,6 +768,7 @@ def test_exports_share_an_index_and_hide_local_paths(tmp_path: Path) -> None:
     assert index["packages"][0]["exported_at_utc"] == second.entry.exported_at_utc
 
     emitted = _files(out)
+    assert not any(".egg-info" in name for name in emitted)
     status = json.loads(emitted["packages/dropin-calc/STATUS.json"])
     assert status["swap_checks"][0]["swapped_modules"]["colorsys"]["resolved_file"] == (
         "targets/calc/src/calc/__init__.py"
