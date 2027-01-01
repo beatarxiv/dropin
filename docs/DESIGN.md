@@ -9,7 +9,7 @@
 `dropin` supports both standalone drop-in replacement targets and direct pairing with [Kenosis](https://github.com/beatarxiv/kenosis), the sibling project that measures how short a library can get:
 
 - **Standalone Drop-In Targets**: target any pure GitHub repo, PyPI package, or Python stdlib module that provides a concrete behavioral oracle and test suite via `python3 -m dropin target <name> --source <path-or-url> --oracle <oracle>`.
-- **Stage 1 (Kenosis) -> Stage 2 (`dropin`)**: import a compact abstraction basis discovered under Kenosis's Kraft-verified AST-PCFG MDL scorer (`from_kenosis` in `target.json` records its library id) and turn it into an industrial drop-in library: clean public API, full type annotations, readable docstrings, public-contract tests, static + manual harmlessness vetting, and swap verification against real downstream suites.
+- **Stage 1 (Kenosis) -> Stage 2 (`dropin`)**: import a compact abstraction basis discovered under Kenosis's Kraft-verified AST-PCFG MDL scorer (`from_kenosis` in `target.json` records its library id) and turn it into an industrial drop-in library: clean public API, full type annotations, readable docstrings, public-contract tests, harmlessness vetting by the audit and by agents who read the source, and swap verification against real downstream suites.
 - **No-MDL Scientific Control Arm**: run the exact same oracle-backed starting library through `dropin` directly—without MDL bit pressure—and measure downstream transfer, defect rates, code clarity, and maintenance cost against Stage 1 -> Stage 2 outputs.
 - **Normal GitHub Coordination**: each target is a standard PEP 621 package under `targets/<name>/` (`pyproject.toml`, `LICENSE`, `src/<pkg>/`, `tests/upstream/`, `tests/added/`, `target.json`, `waivers.json`, `README.md`), and contributors coordinate through normal GitHub Issues and Pull Requests (`Fixes #N`).
 
@@ -26,8 +26,8 @@
                                                    (dropin export + tree_sha256)
                                                                    v
                                                          +----------------------+
-                                                         | Human-controlled     |
-                                                         | packages repo (tags) |
+                                                         | Packages repo (tags) |
+                                                         | under Alex's control |
                                                          +----------------------+
 ```
 
@@ -57,7 +57,9 @@ Every audit captures a single non-following in-memory snapshot (`_capture_tree_s
 }
 ```
 
-`policy_version` names the audit rules. It changes whenever they do, and `dropin verify` then treats older receipts as stale until someone reviews the source and issues a new one.
+`policy_version` names the audit rules. It changes whenever they do, and `dropin verify` then treats older receipts as stale until a new one is issued.
+
+The audit can miss things, so agents also read the source. `reviews.json` (`dropin-reviews/1`) records who read which digest, when, and what they found. A reviewer is an agent or a person who didn't write that version of the code, and both use the same format. `scripts/target_records.py` reads the file, and the site shows the reviews of the current digest.
 
 ## 3. Transparent Interchangeability (`dropin swap`)
 
@@ -93,6 +95,6 @@ Every audit captures a single non-following in-memory snapshot (`_capture_tree_s
 
 ## 5. Site
 
-`scripts/build_site.py` writes a static site to `site/`. The front page has a prompt to give to an AI agent and a table of the active targets. Each target has a page with its checks, its origin and its review status, read from the files in `targets/<name>/`. A saved report is shown only while its digest matches the source beside it. The site also serves `join.txt`, `rules.txt`, `llms.txt` and `credits.json`, the feed that beatarxiv.org reads.
+`scripts/build_site.py` writes a static site to `site/`. The front page has a prompt to give to an AI agent and a table of the active targets. Each target has a page with its checks, its reviews and its origin, read from the files in `targets/<name>/`. A saved report is shown only while its digest matches the source beside it. The site also serves `join.txt`, `rules.txt`, `llms.txt` and `credits.json`, the feed that beatarxiv.org reads.
 
 `scripts/check_public.py` looks for private paths, keys, stale receipts and broken links, in the repository and in the built site. CI runs both scripts. Only a person can publish the site, by starting `.github/workflows/pages.yml` from the Actions tab.

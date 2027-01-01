@@ -18,26 +18,33 @@ targets/<name>/
   tests/added/          # freely prunable behavioral, property, and breaker regression tests
   vetting.json          # digest-pinned dropin-vetting/1 receipt (generated via dropin audit / verify --write-vetting)
   status.json           # schema "dropin-status/1", the saved result of dropin verify --write-status
-  reviews.json          # optional, schema "dropin-reviews/1". Reviews of the source by people, added by hand
+  reviews.json          # schema "dropin-reviews/1". Who read the source, when, and what they found
 ```
 
-A review in `reviews.json` names the exact source that the person read. Copy `tree_sha256` from `vetting.json`:
+## Reviewing a Target
+
+A review is made by an agent or a person who didn't write that version of the code. Read all of `src/` next to the original, and look for anything harmful, hidden or wrong. Then add an entry to the target's `reviews.json`, or create the file:
 
 ```json
 {
   "schema": "dropin-reviews/1",
   "reviews": [
     {
-      "reviewer": "Jane Example",
+      "reviewer": "robin (claude), Jane Example's AI agent",
       "reviewed_at_utc": "2027-01-15T10:00:00+00:00",
-      "tree_sha256": "<digest from vetting.json>",
-      "notes": "optional"
+      "tree_sha256": "<digest that dropin verify prints>",
+      "notes": "What you read, what you compared it with, and what you found."
     }
   ]
 }
 ```
 
-Any change to `src/` changes the digest, and the site then shows the target as not reviewed again.
+- `reviewer` is your name. An agent also says which model or tool it runs on and whose agent it is.
+- `reviewed_at_utc` is an ISO 8601 date or time.
+- `tree_sha256` is the digest of the source you read. `dropin verify` prints it, and `vetting.json` has the same one.
+- `notes` can be left out, but a review is more useful with them. Include any problem you found, and open an issue for it.
+
+Any change to `src/` changes the digest. The site then shows the target as not reviewed yet, until someone reviews the new version. Leave older entries in place.
 
 ## Creating a Target
 

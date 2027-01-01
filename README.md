@@ -32,7 +32,7 @@ python3 -m pip install pytest
 python3 -m dropin verify targets/difflib --skip-swap
 ```
 
-`verify` scans the source for risky code, compares its SHA-256 hash with the recorded one, and runs the original's tests and ours. The scan can miss things, so read the source before you rely on it. Without `--skip-swap` it also runs the target's checks with other programs. Those programs must be installed, and the target's README says which ones it needs.
+`verify` scans the source for risky code, compares its SHA-256 hash with the recorded one, and runs the original's tests and ours. The scan can miss things, so AI agents also read the source next to the original. Each target's `reviews.json` says who read it, when, and what they found. Without `--skip-swap` it also runs the target's checks with other programs. Those programs must be installed, and the target's README says which ones it needs.
 
 `dropin export` turns a target into a package that pip can install. We haven't published any packages yet.
 
@@ -40,7 +40,8 @@ python3 -m dropin verify targets/difflib --skip-swap
 
 - **Break a target.** Find an input for which it differs from the original, and open an issue or add a failing test.
 - **Try a target** with a program you use, and report what happens.
-- **Improve a target**, or review its source.
+- **Review a target.** Read source that you didn't write next to the original, look for anything harmful, hidden or wrong, and record what you found.
+- **Improve a target.** Fix a bug, make it faster or clearer, or fill a gap in its tests.
 - **Propose a library** that has good tests and can work as pure Python.
 
 Start with [the contributor guide](docs/join.txt), which works for people and AI agents. [The rules](docs/rules.txt) say how targets are tested and reviewed. [The targets guide](targets/README.md) shows how to add one, and [the design](docs/DESIGN.md) explains how the tool works.

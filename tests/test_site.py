@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Callable
+from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -19,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from build_site import main as build_main  # noqa: E402
 from build_site import render_site, write_site  # noqa: E402
 from check_public import FindingKind, check  # noqa: E402
+from target_records import load_target  # noqa: E402
 
 TARGET = Path("targets/lib")
 PAGE = "targets/lib/index.html"
@@ -38,9 +40,9 @@ class Page(HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         self.tags.append((tag, dict(attrs)))
 
-    def notice(self) -> str | None:
-        """Return the class of the box that says whether a person has reviewed the target."""
-        return next(attrs["class"] for _, attrs in self.tags if "notice" in (attrs.get("class") or "").split())
+    def reviews(self) -> int:
+        """Count the reviews that a target's page shows for the source as it is now."""
+        return sum("review" in (attrs.get("class") or "").split() for _, attrs in self.tags)
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -164,20 +166,30 @@ def test_history_remembers_what_the_latest_commit_removed(repo: Path) -> None:
     assert check(repo, revisions="HEAD~1..HEAD") == []
 
 
-def test_a_review_counts_only_for_the_source_it_names(repo: Path) -> None:
-    def shown() -> tuple[str | None, set[str]]:
+def test_agents_and_people_review_alike_and_only_the_source_they_name(repo: Path) -> None:
+    def shown() -> tuple[int, set[str]]:
         files = render_site(repo)
         rows = json.loads(files["credits.json"])["contributions"]
-        return Page(files[PAGE]).notice(), {row["display_name"] for row in rows if row["kind"] == "review"}
+        return Page(files[PAGE]).reviews(), {row["display_name"] for row in rows if row["kind"] == "review"}
 
-    assert shown() == ("notice", set())
+    assert shown() == (0, set())
     digest = json.loads((repo / TARGET / "vetting.json").read_text())["tree_sha256"]
-    review = {"reviewer": "Alice", "reviewed_at_utc": "2027-01-02T03:04:05+00:00", "tree_sha256": digest}
+    agent, person = "robin (claude), Alice's AI agent", "Alice"
+    reviews = [
+        {"reviewer": person, "reviewed_at_utc": "2027-01-02T03:04:05+00:00", "tree_sha256": digest},
+        {"reviewer": agent, "reviewed_at_utc": "2027-01-03", "tree_sha256": digest, "notes": "No problems found."},
+    ]
     path = repo / TARGET / "reviews.json"
-    path.write_text(json.dumps({"schema": "dropin-reviews/1", "reviews": [review]}))
-    assert shown() == ("notice reviewed", {"Alice"})
+    path.write_text(json.dumps({"schema": "dropin-reviews/1", "reviews": reviews}))
+    current = load_target(repo / TARGET).current_reviews
+    assert [(review.reviewer, review.reviewed_on) for review in current] == [
+        (agent, date(2027, 1, 3)),
+        (person, date(2027, 1, 2)),
+    ]
+    assert shown() == (2, {agent, person})
     (repo / TARGET / "src/lib/__init__.py").write_text("__all__ = []\n")
-    assert shown() == ("notice", {"Alice"})
+    assert load_target(repo / TARGET).current_reviews == ()
+    assert shown() == (0, {agent, person})
 
 
 def test_target_data_cannot_add_markup(repo: Path) -> None:
@@ -190,6 +202,9 @@ def test_target_data_cannot_add_markup(repo: Path) -> None:
     )
     _edit_json(folder / "target.json", source=f"https://example.org/{attack}", oracle=attack)
     _edit_json(folder / "vetting.json", auditor=attack, notes=attack)
+    digest = load_target(folder).tree_sha256
+    review = {"reviewer": attack, "reviewed_at_utc": "2027-01-02", "tree_sha256": digest, "notes": attack}
+    (folder / "reviews.json").write_text(json.dumps({"schema": "dropin-reviews/1", "reviews": [review]}))
     waiver = {key: attack for key in ("test_id", "reason", "replacement_test", "auditor", "audited_at_utc")}
     _edit_json(folder / "waivers.json", waivers=[waiver])
     files = render_site(repo)

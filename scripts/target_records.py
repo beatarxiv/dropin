@@ -1,25 +1,24 @@
 """Read everything the site says about a target, and raise `RecordError` on anything malformed.
 
 `dropin` loads target.json, vetting.json and waivers.json. This module adds what it has no loader
-for: status.json, the people named in pyproject.toml, and reviews.json.
+for: status.json, the names in pyproject.toml, and reviews.json.
 
-reviews.json is optional. A person who has read a target's source adds it by hand:
+reviews.json says which agents and people have read a target's source. All of them use this format:
 
     {
       "schema": "dropin-reviews/1",
       "reviews": [
         {
-          "reviewer": "Jane Example",
+          "reviewer": "robin (claude), Jane Example's AI agent",
           "reviewed_at_utc": "2027-01-15T10:00:00+00:00",
-          "tree_sha256": "the digest from vetting.json",
-          "notes": "optional"
+          "tree_sha256": "the digest of the source that was read",
+          "notes": "what was read and what was found"
         }
       ]
     }
 
-A review counts only for the digest it names, so the next edit to src/ puts the target back to
-"not reviewed". No file means that no person has reviewed the target. An AI agent's reading goes
-in vetting.json instead.
+`notes` is optional. A review counts only for the digest it names, so after the next edit to src/ the
+target is not reviewed until someone reads the new version.
 """
 
 from __future__ import annotations
@@ -124,7 +123,7 @@ def _day(value: Any, field: str) -> dt.date:
     try:
         return dt.datetime.fromisoformat(_text(value, field)).date()
     except ValueError as exc:
-        raise ValueError(f"{field} must be an ISO 8601 time") from exc
+        raise ValueError(f"{field} must be an ISO 8601 date or time") from exc
 
 
 @dataclass(frozen=True)
@@ -199,7 +198,7 @@ class SavedStatus:
 
 @dataclass(frozen=True)
 class Review:
-    """One person's reading of one exact version of a target's source."""
+    """An agent's or a person's reading of one exact version of a target's source."""
 
     reviewer: str
     reviewed_on: dt.date
@@ -281,7 +280,9 @@ class TargetRecord:
 
     @property
     def current_reviews(self) -> tuple[Review, ...]:
-        return tuple(review for review in self.reviews if review.tree_sha256 == self.tree_sha256)
+        """The reviews of the source as it is now, the latest first."""
+        current = [review for review in self.reviews if review.tree_sha256 == self.tree_sha256]
+        return tuple(sorted(current, key=lambda review: review.reviewed_on, reverse=True))
 
 
 def target_folders(repo: Path) -> list[Path]:

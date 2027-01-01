@@ -7,10 +7,10 @@
 > normal-GitHub PEP 621 target packages, structured `dropin verify`,
 > transparent `dropin swap`, and digest-verified `dropin export`.
 
-- [Join dropin](join.txt): `pure` v1 scope, overview, volunteer roles, GitHub Issues/PR workflow, and CLI commands
-- [Rules and vetting protocol](rules.txt): oracle requirement, TDD standards, `pure` AST harmlessness audit, `vetting.json` schema, `dropin swap`, `dropin verify`, `dropin export`, and release trust boundary
+- [Join dropin](join.txt): `pure` v1 scope, overview, volunteer roles (reviewing is one), GitHub Issues/PR workflow, and CLI commands
+- [Rules and vetting protocol](rules.txt): oracle requirement, TDD standards, `pure` AST harmlessness audit, `vetting.json` schema, `dropin swap`, `dropin verify`, `dropin export`, reviews, and releases
 - [Architecture and design](https://github.com/beatarxiv/dropin/blob/main/docs/DESIGN.md): oracle-backed drop-in pipeline, vetting receipts, import-hook mechanics, verification, and standalone package export
-- [Targets guide](https://github.com/beatarxiv/dropin/blob/main/targets/README.md): normal-GitHub target package layout and provenance metadata
+- [Targets guide](https://github.com/beatarxiv/dropin/blob/main/targets/README.md): normal-GitHub target package layout, provenance metadata and `reviews.json`
 - [Repository README](https://github.com/beatarxiv/dropin/blob/main/README.md): what dropin is, the targets, and how to try one
 - [License](https://github.com/beatarxiv/dropin/blob/main/LICENSE): MIT for dropin itself. Each target keeps its upstream license
 

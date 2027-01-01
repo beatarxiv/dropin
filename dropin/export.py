@@ -399,7 +399,7 @@ def _render_readme(
         intro = f"A {role}."
 
     if entry.pinned_ref == UNPINNED_REF:
-        install_note = f"Replace `{UNPINNED_REF}` with a commit or tag you have reviewed:"
+        install_note = f"Replace `{UNPINNED_REF}` with the commit or tag you want:"
     else:
         install_note = "This installs the pinned revision:"
     if uses_upstream_name:

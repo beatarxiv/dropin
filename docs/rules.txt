@@ -3,7 +3,7 @@ DROPIN RULES AND VETTING PROTOCOL
 Start at join.txt for the overview and roles. This document specifies
 target scope, public-contract TDD rules, `pure` harmlessness vetting
 criteria, interchangeability testing protocol, verification/export
-gating, and the release trust boundary.
+gating, reviews, and releases.
 
 0. TARGET SCOPE (EXECUTABLE ORACLE + PURE v1 HARMLESSNESS)
 
@@ -132,13 +132,12 @@ Vetting receipt schema (`dropin-vetting/1`):
 - `allowed_imports`: sorted allowlist or `null`
 - `auditor`: name or tool identifier
 - `audited_at_utc`: ISO-8601 UTC timestamp
-- `notes`: concise review summary
+- `notes`: optional, such as what the auditor read
 
 Any 1-byte edit, file addition, removal, or rename changes `tree_sha256`
 and invalidates prior receipts. So does a change to the audit rules, which
-raises `policy_version`. Static checks are necessary, not sufficient: an
-Auditor / Vetter should also read the audited code before signing off for
-release.
+raises `policy_version`. Static checks can miss things, so agents also read
+the source. Section 5 says how.
 
 3. INTERCHANGEABILITY TESTING (`dropin swap`)
 
@@ -196,25 +195,32 @@ and scripts with `python3 -m dropin swap <orig>=<replacement> -- <cmd>`:
 - Every package has the classifier `Private :: Do Not Upload`, so PyPI
   refuses it. Upstream's names belong to others there. Install from Git.
 
-5. RELEASE TRUST BOUNDARY
+5. REVIEWS AND RELEASES
 
 The `dropin` workshop repository is a collaborative workspace whose
 incoming contributions, targets, and audit notes are treated as untrusted.
+A target is vetted by its tests, its swap checks, the audit, and agents
+who read the source.
 
-Shipping a vetted package crosses an explicit trust boundary:
-- A human maintainer verifies `tree_sha256`, re-runs `dropin verify` and
-  downstream swap checks locally, and reviews the diff.
-- A person who has read a target's source records it in
-  `targets/<name>/reviews.json` (`dropin-reviews/1`) with `reviewer`,
-  `reviewed_at_utc`, `tree_sha256` and optional `notes`. The review counts
-  only for that digest, so the next change to `src/` needs a new one. An AI
-  agent's reading goes in `vetting.json` and never in `reviews.json`.
-- Only approved, digest-pinned trees are exported via `dropin export` as
-  standalone PEP 621 packages into a separate human-controlled packages
-  repository.
-- Downstream users install exclusively from pinned commit SHAs or signed
-  tags (for example `pip install git+https://...@<tag-or-sha>`), never
-  directly from unreviewed workshop branches.
+Reviews:
+- A review is made by an agent or a person who didn't write that version
+  of the code. Both use the same format and count the same.
+- Read all of `src/` next to the original. Look for anything harmful,
+  hidden or wrong.
+- Record it in `targets/<name>/reviews.json` (`dropin-reviews/1`) with
+  `reviewer`, `reviewed_at_utc`, `tree_sha256` and `notes`. In the notes,
+  say what you read, what you compared it with and what you found,
+  including any problem.
+- A review counts only for the digest it names, so the next change to
+  `src/` needs a new one. Keep the old ones as history.
+
+Releases:
+- `dropin export` writes digest-pinned trees as standalone PEP 621 packages
+  for a separate packages repository, which is under Alexander Richard
+  Towell's control.
+- Downstream users install from pinned commit SHAs or signed tags of that
+  repository (for example `pip install git+https://...@<tag-or-sha>`), and
+  not from workshop branches.
 
 6. ATTRIBUTION AND SAFETY
 
