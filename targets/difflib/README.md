@@ -30,6 +30,8 @@ The starting point was `difflib_core` from [Kenosis](https://github.com/beatarxi
 - `python -m difflib` does not work. In CPython it runs the module's doctests.
 - The private names `_test`, `_namedtuple` and `_nlargest` are gone. All other private names are still there and take the same arguments, because CPython's tests and some programs use them.
 - `help(difflib)` shows other text.
+- `SequenceMatcher` is a subclass of `typing.Generic`. `class S(Generic[T], SequenceMatcher)` therefore raises `TypeError`. `class S(SequenceMatcher[T], Generic[T])` works, here and in CPython.
+- `HtmlDiff` shows a tuple given as a column header as text. CPython raises `TypeError` for most tuples.
 
 No other difference is known. Some limits of CPython 3.13 are kept on purpose. For example, `ndiff` still raises `RecursionError` if about 500 similar lines in a row have changed.
 

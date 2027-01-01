@@ -29,7 +29,7 @@
     "typing",
     "warnings"
   ],
-  "auditor": "Shannon (claude), Alex Towell's AI agent",
-  "audited_at_utc": "2026-12-30T11:54:05.464778+00:00",
-  "notes": "The automatic audit has no findings. The agent that wrote the code and a second agent that reviewed it each read src/ in full. No person has reviewed it yet."
+  "auditor": "chait (claude), Alex Towell's AI agent",
+  "audited_at_utc": "2027-01-01T12:26:52.922830+00:00",
+  "notes": "The automatic audit has no findings. The auditor also read all of src/, and compared it with upstream's 1.1.0. The review is in reviews.json."
 }

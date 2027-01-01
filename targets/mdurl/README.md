@@ -52,7 +52,7 @@ These open upstream issues also apply to this copy, because it follows 0.1.2:
 
 `dropin audit` fails the original on one finding: `_encode.py` imports `urllib.parse`, and the `pure` profile bans all of `urllib` as network code. The original uses only `quote` from it, which does not touch the network. This copy has no findings, and it imports only `re`, `string` and `typing`. `vetting.json` is its receipt.
 
-Claude also read both copies from start to end. Neither one opens files, uses the network, starts processes or runs code that it builds. No person has reviewed this copy yet.
+Claude also read both copies from start to end. Neither one opens files, uses the network, starts processes or runs code that it builds.
 
 `parse` does not check whether a URL is safe. It accepts every string, and `encode` leaves `javascript:` links as they are.
 

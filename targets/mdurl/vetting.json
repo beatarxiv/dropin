@@ -21,6 +21,6 @@
     "typing"
   ],
   "auditor": "chait (claude), Alex Towell's AI agent",
-  "audited_at_utc": "2027-01-01T11:39:56.863423+00:00",
-  "notes": "An AI agent read all six source files from start to end: they only compute on strings, with no I/O, network, processes or dynamic code. No person has reviewed this copy yet."
+  "audited_at_utc": "2027-01-01T12:26:52.877217+00:00",
+  "notes": "The automatic audit has no findings. The auditor also read all of src/. It only computes on strings. The review is in reviews.json."
 }

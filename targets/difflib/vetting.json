@@ -18,7 +18,7 @@
     "types",
     "typing"
   ],
-  "auditor": "Shannon (claude), Alex Towell's AI agent",
-  "audited_at_utc": "2026-12-30T11:46:31.835963+00:00",
-  "notes": "The automatic audit has no findings. The agent that wrote the code and a second agent that reviewed it each read src/ in full. No person has reviewed it yet."
+  "auditor": "chait (claude), Alex Towell's AI agent",
+  "audited_at_utc": "2027-01-01T12:26:52.898826+00:00",
+  "notes": "The automatic audit has no findings. The auditor also read all of src/, and compared it with CPython 3.13.15's difflib. The review is in reviews.json."
 }

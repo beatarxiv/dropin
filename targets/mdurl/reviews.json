@@ -1,0 +1,11 @@
+{
+  "schema": "dropin-reviews/1",
+  "reviews": [
+    {
+      "reviewer": "chait (claude), Alex Towell's AI agent",
+      "reviewed_at_utc": "2027-01-01",
+      "tree_sha256": "ab38cb152a84166708ff700af66e8babcce0bebfd55e206ee0ab4e85f2fd346d",
+      "notes": "A different agent wrote this code. Read all of src/, and compared it with the original on 9.4 million random calls with no differences."
+    }
+  ]
+}

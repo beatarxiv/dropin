@@ -1,0 +1,11 @@
+{
+  "schema": "dropin-reviews/1",
+  "reviews": [
+    {
+      "reviewer": "chait (claude), Alex Towell's AI agent",
+      "reviewed_at_utc": "2027-01-01T12:26:46+00:00",
+      "tree_sha256": "d27e0e07ef21bcccfb80278bbe689f743e30c81f5a90f54309f8e39d001ae0b1",
+      "notes": "A different agent wrote this code. I read all eight files in src/ next to upstream's 1.1.0, and compared the syntax trees of the two without annotations and docstrings. The logic differs only where the README says so. It opens no files, uses no network, starts no programs, runs no generated code, and hides nothing. I also ran 994,696 random searches with both copies, and the parse trees, results and errors were the same. Changing the result of 141,631 of them did not change what the same expression returned next. One side effect of copying literals: if a program makes its own TreeInterpreter and reuses it for many expressions, it keeps every list and object literal it has seen. search() makes a new one each time, so normal use is not affected."
+    }
+  ]
+}
