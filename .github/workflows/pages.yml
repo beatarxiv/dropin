@@ -1,6 +1,6 @@
 name: Publish the Site
 
-# Only a person can start this, from the Actions tab, so no push can publish anything.
+# This runs only when someone starts it from the Actions tab, so no push can publish anything.
 # Before the first run, someone has to enable Pages with "GitHub Actions" as its source and enter
 # dropin.beatarxiv.org there as the custom domain. Add the DNS record after that.
 on:
