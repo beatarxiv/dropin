@@ -4,10 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "difflib"
-version = "3.13.15"
+version = "3.13.15+dropin"
 description = "Vetted pure-Python drop-in replacement for the difflib of CPython 3.13.15"
 readme = "README.md"
 requires-python = ">=3.10"
+classifiers = ["Private :: Do Not Upload"]
 license = "PSF-2.0"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{name = "The CPython contributors"}]

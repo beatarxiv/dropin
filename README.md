@@ -53,7 +53,7 @@ python3 -m dropin target statistics_core \
 # 4. Run full verification (pure audit + JUnit XML upstream/added tests + waivers + swap checks)
 python3 -m dropin verify targets/mdurl --json
 
-# 5. Export a vetted target as an installable package (packages/dropin-mdurl/ and INDEX.json)
+# 5. Export a vetted target as an installable package (packages/mdurl/ and INDEX.json)
 python3 -m dropin export targets/mdurl --out /dev/shm/dropin-packages
 
 # 6. Run the core test suite

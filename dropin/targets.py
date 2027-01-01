@@ -143,6 +143,10 @@ def load_waivers(path: Path | str) -> WaiversFile:
     return WaiversFile.from_raw(raw)
 
 
+def _normalize_distribution(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()  # PEP 503
+
+
 def _derive_package_name(name: str) -> str:
     candidate = name.replace("-", "_")
     if not candidate.isidentifier():
@@ -196,10 +200,17 @@ class TargetSpec:
         if not self.oracle:
             object.__setattr__(self, "oracle", self.source)
 
-    @property
-    def package_version(self) -> str:
-        """Version of the built package: upstream's when recorded, else a neutral placeholder."""
-        return self.upstream_version or "0.1.0"
+    def uses_upstream_name(self, distribution_name: str) -> bool:
+        """Whether pip would take a package with this name for upstream's. Targets have its name."""
+        return _normalize_distribution(distribution_name) == _normalize_distribution(self.name)
+
+    def version_as(self, distribution_name: str) -> str:
+        """Version of the package built under this name, based on upstream's when it is recorded.
+
+        ``+dropin`` shows that a package with upstream's name is not upstream's own release.
+        """
+        version = self.upstream_version or "0.1.0"
+        return f"{version}+dropin" if self.uses_upstream_name(distribution_name) else version
 
     @property
     def kenosis_url(self) -> str | None:
@@ -342,6 +353,7 @@ def render_target_pyproject(
     ``data_files`` are the non-Python files to ship, relative to the package directory. The
     license is left out when ``spec.license`` is unknown, never guessed.
     """
+    distribution = distribution_name or spec.name
     module = import_name or spec.package_name
     described = f"{spec.package_name} {spec.upstream_version or ''}".strip()
     lines = [
@@ -350,11 +362,13 @@ def render_target_pyproject(
         'build-backend = "setuptools.build_meta"',
         "",
         "[project]",
-        f"name = {_toml_str(distribution_name or spec.name)}",
-        f"version = {_toml_str(spec.package_version)}",
+        f"name = {_toml_str(distribution)}",
+        f"version = {_toml_str(spec.version_as(distribution))}",
         f"description = {_toml_str(f'Vetted pure-Python drop-in replacement for {described}')}",
         'readme = "README.md"',
         'requires-python = ">=3.10"',
+        # Packages install from Git. PyPI refuses this classifier, and upstream owns the name there.
+        'classifiers = ["Private :: Do Not Upload"]',
     ]
     if spec.license is not None:
         lines.append(f"license = {_toml_str(spec.license)}")

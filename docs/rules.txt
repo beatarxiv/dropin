@@ -168,7 +168,7 @@ and scripts with `python3 -m dropin swap <orig>=<replacement> -- <cmd>`:
   `--write-status`). It counts skipped tests, and it fails if no upstream
   test passed.
 - `python3 -m dropin export <target_dir> --out <dir>` writes
-  `<dir>/packages/dropin-<name>/` and updates `<dir>/INDEX.json`
+  `<dir>/packages/<package>/` and updates `<dir>/INDEX.json`
   (`dropin-packages-index/1`). It refuses, with a typed reason and exit
   code 2, unless all of these hold:
   - the target is `active`;
@@ -182,6 +182,14 @@ and scripts with `python3 -m dropin swap <orig>=<replacement> -- <cmd>`:
   `dropin_<module>`, because Python would never import an installed copy
   under the original name. A renamed tree is audited again, and both
   digests are recorded.
+- A package that keeps the import name also takes upstream's package name,
+  so name the target after upstream's package. pip then keeps it when
+  something that depends on upstream is installed. Its version is
+  upstream's with `+dropin` at the end, and its `README.md` says that it
+  isn't the official package. Any other package is named `dropin-<name>`.
+  `--package-name` overrides both.
+- Every package has the classifier `Private :: Do Not Upload`, so PyPI
+  refuses it. Upstream's names belong to others there. Install from Git.
 
 5. RELEASE TRUST BOUNDARY
 

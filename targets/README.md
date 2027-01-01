@@ -52,8 +52,8 @@ python3 -m dropin verify targets/<name> --write-vetting --write-status --json
 # Test drop-in compatibility against a downstream suite
 python3 -m dropin swap <orig>=targets/<name>/src/<pkg> -- pytest -q /path/to/downstream/tests
 
-# Export a vetted target as an installable package (packages/dropin-<name>/ and INDEX.json)
+# Export a vetted target as an installable package (packages/<package>/ and INDEX.json)
 python3 -m dropin export targets/<name> --out /dev/shm/dropin-packages
 ```
 
-`upstream_version` becomes the version of the exported package. `license` is upstream's SPDX expression, such as `MIT` or `PSF-2.0`. Export never fills in either one, and it refuses a target without a `LICENSE` file.
+Name the target after upstream's package, because the exported package takes that name unless it replaces a standard library module. `upstream_version` becomes its version, with `+dropin` at the end if it has upstream's name. `license` is upstream's SPDX expression, such as `MIT` or `PSF-2.0`. Export never fills in either one, and it refuses a target without a `LICENSE` file.

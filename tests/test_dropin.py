@@ -283,10 +283,12 @@ def test_targets_scaffold_normal_github_layout_and_activation(tmp_path: Path) ->
     assert meta["swap_checks"] == []
     assert meta["status"] == TargetStatus.DRAFT.value
 
-    # The package carries upstream's version and license, not a default.
+    # The package carries upstream's version and license, not a default. It has upstream's name, so
+    # the version says that it isn't upstream's release, and PyPI must refuse an upload.
     tomllib = pytest.importorskip("tomllib")
     project = tomllib.loads((draft_dir / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    assert (project["version"], project["license"]) == ("1.0.0", "PSF-2.0")
+    assert (project["version"], project["license"]) == ("1.0.0+dropin", "PSF-2.0")
+    assert project["classifiers"] == ["Private :: Do Not Upload"]
     assert (draft_dir / "src" / "demo_missing" / "__init__.py").is_file()
     assert (draft_dir / "tests" / "upstream").is_dir()
     assert (draft_dir / "tests" / "added").is_dir()
@@ -687,8 +689,8 @@ def _fail_upstream(target: Path) -> None:
 
 
 def _occupy_package_dir(out: Path) -> None:
-    (out / "packages" / "dropin-calc").mkdir(parents=True)
-    (out / "packages" / "dropin-calc" / "notes.txt").write_text("not from dropin", encoding="utf-8")
+    (out / "packages" / "calc").mkdir(parents=True)
+    (out / "packages" / "calc" / "notes.txt").write_text("not from dropin", encoding="utf-8")
 
 
 def _corrupt_index(out: Path) -> None:
@@ -740,6 +742,7 @@ def test_export_of_a_stdlib_module_is_renamed_and_importable(tmp_path: Path) -> 
     )
     result = export_target(target, tmp_path / "out")
     assert result.entry.import_name == "dropin_colorsys"
+    assert (result.entry.package_name, result.entry.version) == ("dropin-colorsys", "1.2")
     assert result.entry.tree_sha256 == compute_tree_sha256(target / "src")
     receipt = json.loads((result.package_dir / "VETTING.json").read_text(encoding="utf-8"))
     assert receipt["tree_sha256"] == compute_tree_sha256(result.package_dir / "src")
@@ -779,16 +782,20 @@ def test_exports_share_an_index_and_hide_local_paths(tmp_path: Path) -> None:
     # Exporting again replaces this package and its entry, and leaves the other one alone.
     second = export_target(calc, out)
     index = json.loads((out / "INDEX.json").read_text(encoding="utf-8"))
-    assert [entry["package_name"] for entry in index["packages"]] == ["dropin-calc", "dropin-geom"]
+    # pip accepts only upstream's name as a replacement for upstream.
+    assert [(entry["package_name"], entry["version"]) for entry in index["packages"]] == [
+        ("calc", "1.2+dropin"),
+        ("geom", "1.2+dropin"),
+    ]
     assert index["packages"][0]["exported_at_utc"] == second.entry.exported_at_utc
 
     emitted = _files(out)
     assert not any(".egg-info" in name for name in emitted)
-    status = json.loads(emitted["packages/dropin-calc/STATUS.json"])
+    status = json.loads(emitted["packages/calc/STATUS.json"])
     assert status["swap_checks"][0]["swapped_modules"]["colorsys"]["resolved_file"] == (
         "targets/calc/src/calc/__init__.py"
     )
-    assert "packages/dropin-calc/CONSUMER_REPORT.json" in emitted
+    assert "packages/calc/CONSUMER_REPORT.json" in emitted
     leaks = [name for name, data in emitted.items() if str(tmp_path).encode() in data or b"alice" in data]
     assert leaks == []
 

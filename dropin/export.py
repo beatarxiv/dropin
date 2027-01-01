@@ -127,10 +127,6 @@ class ExportResult:
         return json.dumps(self.to_dict(), indent=indent) + "\n"
 
 
-def _normalize_distribution(name: str) -> str:
-    return re.sub(r"[-_.]+", "-", name).lower()  # PEP 503
-
-
 def _load_active_spec(root: Path) -> TargetSpec:
     try:
         spec = load_target_spec(root)
@@ -147,13 +143,7 @@ def _load_active_spec(root: Path) -> TargetSpec:
 def _resolve_names(
     spec: TargetSpec, package_name: str | None, import_name: str | None
 ) -> tuple[str, str]:
-    """Return (distribution name, import name), keeping the original import name when it can work."""
-    distribution = package_name if package_name is not None else f"dropin-{spec.name}"
-    if not _DISTRIBUTION_NAME_RE.fullmatch(distribution):
-        raise ExportError(
-            ExportFailureReason.INVALID_PACKAGE_NAME,
-            f"invalid distribution name: {distribution!r}",
-        )
+    """Return (distribution name, import name), keeping both of upstream's names when that can work."""
     if import_name is None:
         shadowed = spec.package_name in sys.stdlib_module_names
         import_name = f"dropin_{spec.package_name}" if shadowed else spec.package_name
@@ -166,7 +156,16 @@ def _resolve_names(
             ExportFailureReason.INVALID_IMPORT_NAME,
             f"Python would import its own {import_name!r} instead of an installed package",
         )
-    return distribution, import_name
+    if package_name is None:
+        # Two distributions that own the same files overwrite each other, so a package that keeps
+        # the import name takes upstream's distribution name too.
+        package_name = spec.name if import_name == spec.package_name else f"dropin-{spec.name}"
+    if not _DISTRIBUTION_NAME_RE.fullmatch(package_name):
+        raise ExportError(
+            ExportFailureReason.INVALID_PACKAGE_NAME,
+            f"invalid distribution name: {package_name!r}",
+        )
+    return package_name, import_name
 
 
 def _load_passing_receipt(root: Path) -> VettingReceipt:
@@ -391,19 +390,38 @@ def _render_readme(
 ) -> str:
     original, shipped = entry.original_import_name, entry.import_name
     version = f" {spec.upstream_version}" if spec.upstream_version else ""
+    uses_upstream_name = spec.uses_upstream_name(entry.package_name)
+
+    role = f"pure-Python drop-in replacement for `{original}`{version}, with no runtime dependencies"
+    if uses_upstream_name:
+        intro = f"**This is not the official `{entry.package_name}` package.** It is a {role}."
+    else:
+        intro = f"A {role}."
 
     if entry.pinned_ref == UNPINNED_REF:
         install_note = f"Replace `{UNPINNED_REF}` with a commit or tag you have reviewed:"
     else:
         install_note = "This installs the pinned revision:"
+    if uses_upstream_name:
+        install_note = (
+            "Install it from Git only. On PyPI, this name belongs to the official package. "
+            + install_note
+        )
 
     if shipped == original:
         import_note = (
             f"The import name is `{original}`, the same as upstream, so existing code does not "
             "change. "
         )
-        if _normalize_distribution(entry.package_name) == _normalize_distribution(spec.name):
-            import_note += "The distribution name is upstream's too, so pip installs it in place of upstream."
+        if uses_upstream_name:
+            import_note += (
+                "The package name is upstream's too, so pip puts this package in place of the "
+                "official one and keeps it when you install something that depends on "
+                f"`{entry.package_name}`. In `pip list`, the version `{entry.version}` tells you "
+                "which one you have. Upgrading to a newer version, or installing something that needs "
+                "one, brings the official package back. To go back yourself, run "
+                f"`pip uninstall {entry.package_name}` and then `pip install {entry.package_name}`."
+            )
         else:
             import_note += (
                 "pip treats this as a separate distribution, so uninstall upstream first. If you "
@@ -489,8 +507,7 @@ def _render_readme(
     return "\n".join([
         f"# {entry.package_name}",
         "",
-        f"A pure-Python drop-in replacement for `{original}`{version}, with no runtime "
-        "dependencies.",
+        intro,
         "",
         "## Install",
         "",
@@ -544,10 +561,13 @@ def export_target(
 ) -> ExportResult:
     """Verify an active target, then write it to ``<out_dir>/packages/`` and index it.
 
-    The distribution is named ``dropin-<target>`` unless ``package_name`` says otherwise. The
-    import name stays the original one, so callers find the package and its digest matches the
+    The import name stays the original one, so callers find the package and its digest matches the
     vetted tree. Standard library replacements become ``dropin_<module>`` instead, because Python
     would never import an installed copy. ``import_name`` overrides either choice.
+
+    A package that keeps the import name also takes upstream's distribution name, with ``+dropin``
+    after the version, so that pip lets it satisfy a dependency on upstream. Any other package is
+    named ``dropin-<target>``. ``package_name`` overrides either choice.
 
     Raises ``ExportError`` with a typed ``reason`` when any check fails.
     """
@@ -618,7 +638,7 @@ def export_target(
             package_name=distribution,
             import_name=shipped_name,
             original_import_name=spec.package_name,
-            version=spec.package_version,
+            version=spec.version_as(distribution),
             upstream_version=spec.upstream_version,
             upstream_source=scrub(spec.source),
             license=spec.license,

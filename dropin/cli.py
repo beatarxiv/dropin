@@ -231,7 +231,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_target.add_argument(
         "--upstream-version",
         default=None,
-        help="Upstream release being replaced (PEP 440). Becomes the exported package version.",
+        help="Upstream release being replaced (PEP 440). The exported version is based on it.",
     )
     p_target.add_argument(
         "--license",
@@ -302,7 +302,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p_export.add_argument(
         "--package-name",
         default=None,
-        help="Distribution name (default: dropin-<target>).",
+        help="Distribution name (default: upstream's, or dropin-<target> if the import name changes).",
     )
     p_export.add_argument(
         "--import-name",

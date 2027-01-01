@@ -123,8 +123,9 @@ Verify a target (pure audit + upstream/added JUnit XML tests + waivers + swap ch
   python3 -m dropin verify targets/<name> --write-vetting --write-status
 
 Export a verified target as an installable package. This writes
-packages/dropin-<name>/ and INDEX.json under --out, and needs upstream's
-license text in targets/<name>/LICENSE:
+packages/<package>/ and INDEX.json under --out, and needs upstream's
+license text in targets/<name>/LICENSE. The package has upstream's name,
+or dropin-<name> if it replaces a standard library module:
   python3 -m dropin export targets/<name> --out /dev/shm/dropin-packages
 
 SAFETY, TRUST BOUNDARY, AND CREDIT
