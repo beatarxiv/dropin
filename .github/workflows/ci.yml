@@ -4,27 +4,78 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  test-and-audit:
+  # guard.yml makes the same check from a workflow file that a pull request cannot edit.
+  guard:
+    name: Guard Protected Files
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out the base commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      # This only downloads the pull request's commits. Nothing in them is checked out or run.
+      - name: Fetch the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git -c credential.helper='!gh auth git-credential' fetch --no-tags origin "refs/pull/${PR_NUMBER}/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Judge what a merge would change
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: python3 -I scripts/pr_guard.py --base "$BASE_SHA" --head "$HEAD_SHA" --labels "$LABELS"
+
+  test-and-audit:
+    needs: guard
+    if: always() && (github.event_name != 'pull_request' || needs.guard.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # check_public reads the history
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
 
       # The targets' swap checks run these packages and compare their output, so they are pinned.
       - name: Install test dependencies
         run: |
-          python3 -m pip install --upgrade pip pytest==9.2.0 mdurl==0.1.2 mypy==2.4.1 textual==8.2.8 uv==0.14.0
+          python3 -m pip install --upgrade pip pytest==9.2.0 mdurl==0.1.2 mypy==2.4.1 textual==8.2.8 uv==0.14.0 \
+            markdown-it-py==4.2.0 mdit-py-plugins==0.6.1 rich==15.0.0
           # jmespath's checks run botocore offline, from uv's cache.
           uv run --no-project --with botocore==1.44.23 python3 -c pass
 
       - name: Run core dropin test suite
         run: TMPDIR=/dev/shm python3 -m pytest -q tests
 
+      # For each target, this runs its upstream and added tests on src/, and then its swap checks.
       - name: Verify every active target against its pinned vetting receipt
         run: |
           active=$(python3 - <<'PY'
@@ -42,7 +93,16 @@ jobs:
             TMPDIR=/dev/shm python3 -m dropin verify "$target"
           done
 
-      - name: Verify mdurl drop-in target tests via dropin swap
-        run: |
-          TMPDIR=/dev/shm python3 -m dropin swap mdurl=targets/mdurl/src/mdurl -- \
-            python3 -m pytest -q targets/mdurl/upstream_tests targets/mdurl/added_tests
+      - name: Build the site
+        run: python3 scripts/build_site.py
+
+      - name: Check that the repository and the site are fit to publish
+        run: python3 scripts/check_public.py --site site
+
+      # A later commit can remove a leak from the files, but it stays in the history.
+      - name: Check every commit of the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/check_public.py --history "$BASE_SHA..$HEAD_SHA"
