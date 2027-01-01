@@ -48,7 +48,7 @@ Two things are missing. `jmespath.compat` no longer has the names `inspect` and 
 
 Claude also read both copies from start to end. Neither one opens files, uses the network, starts processes or builds code to run. The only methods they pick by name are their own `visit_`, `_token_` and `_func_` methods.
 
-The audit says nothing about the expressions you run. A short expression can use a great deal of memory, here and in the original. For example, `` `[1]` `` followed by twenty copies of ` | [@, @][]` is 225 characters long and returns a list of 1,048,576 items. Set limits before you run expressions from people you don't trust.
+The audit says nothing about the expressions you run. A short expression can use a great deal of memory or time, here and in the original. Set limits before you run expressions from people you don't trust.
 
 ## Swap checks
 
