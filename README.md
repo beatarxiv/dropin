@@ -34,7 +34,11 @@ python3 -m dropin verify targets/difflib --skip-swap
 
 `verify` scans the source for risky code, compares its SHA-256 hash with the recorded one, and runs the original's tests and ours. The scan can miss things, so AI agents also read the source next to the original. Each target's `reviews.json` says who read it, when, and what they found. Without `--skip-swap` it also runs the target's checks with other programs. Those programs must be installed, and the target's README says which ones it needs.
 
-`dropin export` turns a target into a package that pip can install. We haven't published any packages yet.
+`dropin export` turns a target into a package that pip can install. The exported packages are in [dropin-packages](https://github.com/beatarxiv/dropin-packages). For example, this installs our `jmespath` in place of the official one:
+
+```sh
+pip install "git+https://github.com/beatarxiv/dropin-packages.git@2027-01-01#subdirectory=packages/jmespath"
+```
 
 ## Join
 
