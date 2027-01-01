@@ -365,9 +365,6 @@ def test_run_with_swap_replaces_stdlib_chains_host_sitecustomize_and_cleans_up(t
     )
     out_file = tmp_path / "result.json"
 
-    shm = Path("/dev/shm")
-    before_stages = {p.name for p in shm.glob(f"{SWAP_STAGE_PREFIX}*")} if shm.is_dir() else set()
-
     env = dict(os.environ)
     env["PYTHONPATH"] = str(host_site_dir)
     code = (
@@ -377,7 +374,8 @@ def test_run_with_swap_replaces_stdlib_chains_host_sitecustomize_and_cleans_up(t
         "'mean': statistics.mean([1, 2, 3]), "
         "'host_env': os.environ.get('HOST_SITECUSTOMIZE_RAN'), "
         "'host_marker': getattr(sitecustomize, 'HOST_MARKER', None), "
-        "'staging_in_sys_path': any('dropin_swap_' in p for p in sys.path)"
+        "'staging_in_sys_path': any('dropin_swap_' in p for p in sys.path), "
+        "'staging_dir': os.environ['PYTHONPATH'].split(os.pathsep)[0]"
         "}))\n"
     )
     result = run_with_swap({"statistics": alt_stats}, [sys.executable, "-c", code], env=env)
@@ -390,6 +388,7 @@ def test_run_with_swap_replaces_stdlib_chains_host_sitecustomize_and_cleans_up(t
     assert result.swapped_modules["statistics"].sha256 == expected_sha256
 
     payload = json.loads(out_file.read_text(encoding="utf-8"))
+    staging_dir = Path(payload.pop("staging_dir"))
     assert payload == {
         "sentinel": "from_alt_statistics",
         "mean": 4242.0,
@@ -398,14 +397,13 @@ def test_run_with_swap_replaces_stdlib_chains_host_sitecustomize_and_cleans_up(t
         "staging_in_sys_path": False,
     }
 
-    # Verify host environment was not mutated and /dev/shm staging dir was cleaned up.
+    # The host interpreter still has its own module, and this run's staging directory is gone.
     import statistics  # noqa: PLC0415
 
     assert statistics.mean([1, 2, 3]) == 2
     assert not hasattr(statistics, "SENTINEL")
-    if shm.is_dir():
-        after_stages = {p.name for p in shm.glob(f"{SWAP_STAGE_PREFIX}*")}
-        assert after_stages - before_stages == set()
+    assert staging_dir.name.startswith(SWAP_STAGE_PREFIX)
+    assert not staging_dir.exists()
 
 
 def test_run_with_swap_package_dir_and_module_alias_and_failure_cleanup(tmp_path: Path) -> None:
@@ -439,19 +437,18 @@ def test_run_with_swap_package_dir_and_module_alias_and_failure_cleanup(tmp_path
         "sqrt": 3.0,
     }
 
-    # Non-zero child exit code must propagate and still remove /dev/shm staging dir.
-    shm = Path("/dev/shm")
-    before_stages = {p.name for p in shm.glob(f"{SWAP_STAGE_PREFIX}*")} if shm.is_dir() else set()
+    # A non-zero exit code must reach the caller, and the staging directory must still be removed.
     fail_result = run_with_swap(
         {"synthetic_pkg": alt_pkg},
-        [sys.executable, "-c", "import sys; sys.exit(7)"],
+        [sys.executable, "-c", "import os, sys; print(os.environ['PYTHONPATH']); sys.exit(7)"],
+        capture_output=True,
     )
     assert fail_result.exit_code == 7
     assert fail_result.hook_loaded is True
     assert fail_result.verdict == SwapVerdict.FAILED
-    if shm.is_dir():
-        after_stages = {p.name for p in shm.glob(f"{SWAP_STAGE_PREFIX}*")}
-        assert after_stages - before_stages == set()
+    staging_dir = Path((fail_result.stdout or "").strip().split(os.pathsep)[0])
+    assert staging_dir.name.startswith(SWAP_STAGE_PREFIX)
+    assert not staging_dir.exists()
 
 
 def test_run_with_swap_fails_loud_on_missing_and_catches_unexercised(tmp_path: Path) -> None:
