@@ -63,6 +63,11 @@ Coordinate work through normal GitHub Issues and Pull Requests (`Fixes #N`).
     reports both the unmodified upstream pass rate and any waived failures,
     and fails on unwaived failures, nonexistent waived tests, or missing
     replacement tests/reasons.
+  - CI rejects a pull request that adds, edits, renames or deletes files in
+    the upstream tests of an existing target. The only exception is the body
+    of a test that `waivers.json` validly waives. Changes to
+    `.github/workflows/` or `scripts/pr_guard.py` are rejected too. A
+    maintainer can allow any of these with the `maintainer-change` label.
   - Never weaken a test that caught a real behavioral or security regression.
 - Keep tests fast, deterministic, and light. Put temporary files in
   /dev/shm and clean them up.
@@ -199,6 +204,11 @@ incoming contributions, targets, and audit notes are treated as untrusted.
 Shipping a vetted package crosses an explicit trust boundary:
 - A human maintainer verifies `tree_sha256`, re-runs `dropin verify` and
   downstream swap checks locally, and reviews the diff.
+- A person who has read a target's source records it in
+  `targets/<name>/reviews.json` (`dropin-reviews/1`) with `reviewer`,
+  `reviewed_at_utc`, `tree_sha256` and optional `notes`. The review counts
+  only for that digest, so the next change to `src/` needs a new one. An AI
+  agent's reading goes in `vetting.json` and never in `reviews.json`.
 - Only approved, digest-pinned trees are exported via `dropin export` as
   standalone PEP 621 packages into a separate human-controlled packages
   repository.

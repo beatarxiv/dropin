@@ -17,7 +17,27 @@ targets/<name>/
   tests/upstream/       # frozen upstream ground-truth test suite
   tests/added/          # freely prunable behavioral, property, and breaker regression tests
   vetting.json          # digest-pinned dropin-vetting/1 receipt (generated via dropin audit / verify --write-vetting)
+  status.json           # schema "dropin-status/1", the saved result of dropin verify --write-status
+  reviews.json          # optional, schema "dropin-reviews/1". Reviews of the source by people, added by hand
 ```
+
+A review in `reviews.json` names the exact source that the person read. Copy `tree_sha256` from `vetting.json`:
+
+```json
+{
+  "schema": "dropin-reviews/1",
+  "reviews": [
+    {
+      "reviewer": "Jane Example",
+      "reviewed_at_utc": "2027-01-15T10:00:00+00:00",
+      "tree_sha256": "<digest from vetting.json>",
+      "notes": "optional"
+    }
+  ]
+}
+```
+
+Any change to `src/` changes the digest, and the site then shows the target as not reviewed again.
 
 ## Creating a Target
 
