@@ -1,4 +1,4 @@
-"""URL serialization matching mdurl 0.1.2."""
+"""Turning a parsed URL back into text."""
 
 from __future__ import annotations
 
@@ -9,29 +9,22 @@ if TYPE_CHECKING:
 
 
 def format(url: URL) -> str:  # noqa: A001
-    """Format a parsed URL tuple back into its string representation."""
-    parts: list[str] = []
-    if url.protocol:
-        parts.append(url.protocol)
-    if url.slashes:
-        parts.append("//")
-    if url.auth:
-        parts.append(url.auth)
-        parts.append("@")
-    if url.hostname:
-        if ":" in url.hostname:
-            parts.append("[")
-            parts.append(url.hostname)
-            parts.append("]")
-        else:
-            parts.append(url.hostname)
-    if url.port:
-        parts.append(":")
-        parts.append(url.port)
-    if url.pathname:
-        parts.append(url.pathname)
-    if url.search:
-        parts.append(url.search)
-    if url.hash:
-        parts.append(url.hash)
-    return "".join(parts)
+    """Return the text of a parsed URL.  Nothing is encoded."""
+    result = ""
+
+    result += url.protocol or ""
+    result += "//" if url.slashes else ""
+    result += url.auth + "@" if url.auth else ""
+
+    if url.hostname and ":" in url.hostname:
+        # ipv6 address
+        result += "[" + url.hostname + "]"
+    else:
+        result += url.hostname or ""
+
+    result += ":" + url.port if url.port else ""
+    result += url.pathname or ""
+    result += url.search or ""
+    result += url.hash or ""
+
+    return result

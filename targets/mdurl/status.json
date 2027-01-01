@@ -1,0 +1,238 @@
+{
+  "schema": "dropin-status/1",
+  "target": "mdurl",
+  "package_name": "mdurl",
+  "harmlessness_profile": "pure",
+  "verified_at_utc": "2027-01-01T11:37:20.485878+00:00",
+  "passed": true,
+  "vetting": {
+    "passed": true,
+    "harmlessness_profile": "pure",
+    "policy_version": "dropin-policy/3",
+    "tree_sha256": "ab38cb152a84166708ff700af66e8babcce0bebfd55e206ee0ab4e85f2fd346d",
+    "files_scanned": [
+      "mdurl/__init__.py",
+      "mdurl/_decode.py",
+      "mdurl/_encode.py",
+      "mdurl/_format.py",
+      "mdurl/_parse.py",
+      "mdurl/_url.py"
+    ],
+    "finding_count": 0,
+    "findings": [],
+    "allowed_imports": [
+      "__future__",
+      "re",
+      "string",
+      "typing"
+    ],
+    "receipt_present": true,
+    "receipt_matches": true,
+    "receipt_detail": "vetting.json matches live tree_sha256 with passed=true"
+  },
+  "upstream": {
+    "total": 188,
+    "unmodified_passed": 188,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "waived_failed": [],
+    "unwaived_failed": [],
+    "invalid_waivers": [],
+    "unused_waivers": [],
+    "passed": true
+  },
+  "added": {
+    "total": 32,
+    "passed": 32,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "failed_tests": [],
+    "error_tests": [],
+    "skipped_tests": [],
+    "ok": true
+  },
+  "swap_checks": [
+    {
+      "name": "markdown-it-py (href and text of a link)",
+      "passed": true,
+      "verdict": "exercised",
+      "exit_code": 0,
+      "hook_loaded": true,
+      "exercised_modules": [
+        "mdurl"
+      ],
+      "unexercised_modules": [],
+      "swapped_modules": {
+        "mdurl._decode": {
+          "name": "mdurl._decode",
+          "resolved_file": "targets/mdurl/src/mdurl/_decode.py",
+          "sha256": "7c7dcd8832494b35f29828a245dfd18054118044030f93e03c982cc7aba1e4b0"
+        },
+        "mdurl": {
+          "name": "mdurl",
+          "resolved_file": "targets/mdurl/src/mdurl/__init__.py",
+          "sha256": "a9ade40b09be426f03b97057eb94f87dcae39e2f773aea86ee7d5d0b3e1dedf1"
+        },
+        "mdurl._encode": {
+          "name": "mdurl._encode",
+          "resolved_file": "targets/mdurl/src/mdurl/_encode.py",
+          "sha256": "9dc4c9b7d5cbee562d99ee6453c9b20a8b2d71d430f0167f2bb0d33de275aa7a"
+        },
+        "mdurl._format": {
+          "name": "mdurl._format",
+          "resolved_file": "targets/mdurl/src/mdurl/_format.py",
+          "sha256": "8e74ed8d62899ba7ff0af0983e69275b2f31350366da1a6032b7a31f8dbf4ccd"
+        },
+        "mdurl._url": {
+          "name": "mdurl._url",
+          "resolved_file": "targets/mdurl/src/mdurl/_url.py",
+          "sha256": "d7346d9367187cf1ab91a8c24b0d7b031c14c0c4acfc22e21f7dca5e733606d2"
+        },
+        "mdurl._parse": {
+          "name": "mdurl._parse",
+          "resolved_file": "targets/mdurl/src/mdurl/_parse.py",
+          "sha256": "d5d2d0f332c90741bda0f37e93092de5f23512b3c7c3a38d7fe82763f918ce09"
+        }
+      },
+      "detail": "swap exercised and command exited 0"
+    },
+    {
+      "name": "mdit-py-plugins (gfm_autolink)",
+      "passed": true,
+      "verdict": "exercised",
+      "exit_code": 0,
+      "hook_loaded": true,
+      "exercised_modules": [
+        "mdurl"
+      ],
+      "unexercised_modules": [],
+      "swapped_modules": {
+        "mdurl._decode": {
+          "name": "mdurl._decode",
+          "resolved_file": "targets/mdurl/src/mdurl/_decode.py",
+          "sha256": "7c7dcd8832494b35f29828a245dfd18054118044030f93e03c982cc7aba1e4b0"
+        },
+        "mdurl": {
+          "name": "mdurl",
+          "resolved_file": "targets/mdurl/src/mdurl/__init__.py",
+          "sha256": "a9ade40b09be426f03b97057eb94f87dcae39e2f773aea86ee7d5d0b3e1dedf1"
+        },
+        "mdurl._encode": {
+          "name": "mdurl._encode",
+          "resolved_file": "targets/mdurl/src/mdurl/_encode.py",
+          "sha256": "9dc4c9b7d5cbee562d99ee6453c9b20a8b2d71d430f0167f2bb0d33de275aa7a"
+        },
+        "mdurl._format": {
+          "name": "mdurl._format",
+          "resolved_file": "targets/mdurl/src/mdurl/_format.py",
+          "sha256": "8e74ed8d62899ba7ff0af0983e69275b2f31350366da1a6032b7a31f8dbf4ccd"
+        },
+        "mdurl._url": {
+          "name": "mdurl._url",
+          "resolved_file": "targets/mdurl/src/mdurl/_url.py",
+          "sha256": "d7346d9367187cf1ab91a8c24b0d7b031c14c0c4acfc22e21f7dca5e733606d2"
+        },
+        "mdurl._parse": {
+          "name": "mdurl._parse",
+          "resolved_file": "targets/mdurl/src/mdurl/_parse.py",
+          "sha256": "d5d2d0f332c90741bda0f37e93092de5f23512b3c7c3a38d7fe82763f918ce09"
+        }
+      },
+      "detail": "swap exercised and command exited 0"
+    },
+    {
+      "name": "rich (terminal hyperlink in Markdown)",
+      "passed": true,
+      "verdict": "exercised",
+      "exit_code": 0,
+      "hook_loaded": true,
+      "exercised_modules": [
+        "mdurl"
+      ],
+      "unexercised_modules": [],
+      "swapped_modules": {
+        "mdurl._decode": {
+          "name": "mdurl._decode",
+          "resolved_file": "targets/mdurl/src/mdurl/_decode.py",
+          "sha256": "7c7dcd8832494b35f29828a245dfd18054118044030f93e03c982cc7aba1e4b0"
+        },
+        "mdurl": {
+          "name": "mdurl",
+          "resolved_file": "targets/mdurl/src/mdurl/__init__.py",
+          "sha256": "a9ade40b09be426f03b97057eb94f87dcae39e2f773aea86ee7d5d0b3e1dedf1"
+        },
+        "mdurl._encode": {
+          "name": "mdurl._encode",
+          "resolved_file": "targets/mdurl/src/mdurl/_encode.py",
+          "sha256": "9dc4c9b7d5cbee562d99ee6453c9b20a8b2d71d430f0167f2bb0d33de275aa7a"
+        },
+        "mdurl._format": {
+          "name": "mdurl._format",
+          "resolved_file": "targets/mdurl/src/mdurl/_format.py",
+          "sha256": "8e74ed8d62899ba7ff0af0983e69275b2f31350366da1a6032b7a31f8dbf4ccd"
+        },
+        "mdurl._url": {
+          "name": "mdurl._url",
+          "resolved_file": "targets/mdurl/src/mdurl/_url.py",
+          "sha256": "d7346d9367187cf1ab91a8c24b0d7b031c14c0c4acfc22e21f7dca5e733606d2"
+        },
+        "mdurl._parse": {
+          "name": "mdurl._parse",
+          "resolved_file": "targets/mdurl/src/mdurl/_parse.py",
+          "sha256": "d5d2d0f332c90741bda0f37e93092de5f23512b3c7c3a38d7fe82763f918ce09"
+        }
+      },
+      "detail": "swap exercised and command exited 0"
+    },
+    {
+      "name": "textual (click action in the Markdown widget)",
+      "passed": true,
+      "verdict": "exercised",
+      "exit_code": 0,
+      "hook_loaded": true,
+      "exercised_modules": [
+        "mdurl"
+      ],
+      "unexercised_modules": [],
+      "swapped_modules": {
+        "mdurl._decode": {
+          "name": "mdurl._decode",
+          "resolved_file": "targets/mdurl/src/mdurl/_decode.py",
+          "sha256": "7c7dcd8832494b35f29828a245dfd18054118044030f93e03c982cc7aba1e4b0"
+        },
+        "mdurl": {
+          "name": "mdurl",
+          "resolved_file": "targets/mdurl/src/mdurl/__init__.py",
+          "sha256": "a9ade40b09be426f03b97057eb94f87dcae39e2f773aea86ee7d5d0b3e1dedf1"
+        },
+        "mdurl._encode": {
+          "name": "mdurl._encode",
+          "resolved_file": "targets/mdurl/src/mdurl/_encode.py",
+          "sha256": "9dc4c9b7d5cbee562d99ee6453c9b20a8b2d71d430f0167f2bb0d33de275aa7a"
+        },
+        "mdurl._format": {
+          "name": "mdurl._format",
+          "resolved_file": "targets/mdurl/src/mdurl/_format.py",
+          "sha256": "8e74ed8d62899ba7ff0af0983e69275b2f31350366da1a6032b7a31f8dbf4ccd"
+        },
+        "mdurl._url": {
+          "name": "mdurl._url",
+          "resolved_file": "targets/mdurl/src/mdurl/_url.py",
+          "sha256": "d7346d9367187cf1ab91a8c24b0d7b031c14c0c4acfc22e21f7dca5e733606d2"
+        },
+        "mdurl._parse": {
+          "name": "mdurl._parse",
+          "resolved_file": "targets/mdurl/src/mdurl/_parse.py",
+          "sha256": "d5d2d0f332c90741bda0f37e93092de5f23512b3c7c3a38d7fe82763f918ce09"
+        }
+      },
+      "detail": "swap exercised and command exited 0"
+    }
+  ],
+  "swap_checks_skipped": false,
+  "failure_reasons": []
+}

@@ -1,11 +1,66 @@
 {
   "schema": "dropin-target/1",
   "name": "mdurl",
+  "package_name": "mdurl",
   "source": "https://github.com/executablebooks/mdurl/tree/0.1.2",
+  "oracle": "mdurl==0.1.2",
   "upstream_version": "0.1.2",
   "license": "MIT",
-  "from_kolmolib": null,
-  "kolmolib_path": null,
+  "requires_python": ">=3.9",
+  "harmlessness_profile": "pure",
+  "allowed_imports": [
+    "__future__",
+    "re",
+    "string",
+    "typing"
+  ],
+  "swap_checks": [
+    {
+      "name": "markdown-it-py (href and text of a link)",
+      "mappings": {
+        "mdurl": "src/mdurl"
+      },
+      "command": [
+        "{python}",
+        "-c",
+        "from markdown_it import MarkdownIt\nhtml = MarkdownIt().render('<https://bücher.example/%C3%BC%2F%zz?q=\"ü\"#c>')\nhref = 'https://xn--bcher-kva.example/%C3%BC%2F%25zz?q=%22%C3%BC%22#c'\ntext = 'https://bücher.example/ü%2F%zz?q=&quot;ü&quot;#c'\nassert html == f'<p><a href=\"{href}\">{text}</a></p>\\n', html"
+      ]
+    },
+    {
+      "name": "mdit-py-plugins (gfm_autolink)",
+      "mappings": {
+        "mdurl": "src/mdurl"
+      },
+      "command": [
+        "{python}",
+        "-c",
+        "from markdown_it import MarkdownIt\nfrom mdit_py_plugins.gfm_autolink import gfm_autolink_plugin\nhtml = MarkdownIt().use(gfm_autolink_plugin).render('See www.bücher.example/%C3%BC?q=ü%zz now')\nhref = 'http://www.xn--bcher-kva.example/%C3%BC?q=%C3%BC%25zz'\ntext = 'www.bücher.example/ü?q=ü%zz'\nassert html == f'<p>See <a href=\"{href}\">{text}</a> now</p>\\n', html"
+      ]
+    },
+    {
+      "name": "rich (terminal hyperlink in Markdown)",
+      "mappings": {
+        "mdurl": "src/mdurl"
+      },
+      "command": [
+        "{python}",
+        "-c",
+        "import io\nfrom rich.console import Console\nfrom rich.markdown import Markdown\nmarkdown = Markdown('[x](<https://bücher.example/a b?q=\"ü\"#c>)')\nsegments = Console(file=io.StringIO()).render(markdown)\nlinks = [(s.text, s.style.link) for s in segments if s.style and s.style.link]\nassert links == [('x', 'https://xn--bcher-kva.example/a%20b?q=%22%C3%BC%22#c')], links"
+      ]
+    },
+    {
+      "name": "textual (click action in the Markdown widget)",
+      "mappings": {
+        "mdurl": "src/mdurl"
+      },
+      "command": [
+        "{python}",
+        "-c",
+        "import asyncio\nfrom textual.app import App\nfrom textual.widgets import Markdown\nclass Reader(App):\n    def compose(self):\n        yield Markdown('[x](<https://bücher.example/a b?q=\"ü\"#c>)')\nasync def click_actions():\n    app = Reader()\n    async with app.run_test() as pilot:\n        await pilot.pause()\n        blocks = app.query_one(Markdown).children\n        return [span.style.meta['@click'] for block in blocks for span in block.render().spans]\nactions = asyncio.run(click_actions())\nassert actions == [\"link('https://xn--bcher-kva.example/a%20b?q=%22%C3%BC%22#c')\"], actions"
+      ]
+    }
+  ],
+  "from_kenosis": null,
   "created_at_utc": "2026-12-30T05:21:52.863717+00:00",
   "status": "active"
 }

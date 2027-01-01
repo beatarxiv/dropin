@@ -2,7 +2,7 @@
   "schema": "dropin-vetting/1",
   "policy_version": "dropin-policy/3",
   "harmlessness_profile": "pure",
-  "tree_sha256": "cc4dc6f07dea7b159a6baeec3f2079e054f60ca9ad470b8a1517d7006c98878a",
+  "tree_sha256": "ab38cb152a84166708ff700af66e8babcce0bebfd55e206ee0ab4e85f2fd346d",
   "passed": true,
   "files_scanned": [
     "mdurl/__init__.py",
@@ -16,13 +16,11 @@
   "findings": [],
   "allowed_imports": [
     "__future__",
-    "collections",
-    "functools",
     "re",
     "string",
     "typing"
   ],
-  "auditor": "Shannon (claude)",
-  "audited_at_utc": "2026-12-30T11:17:47.437625+00:00",
-  "notes": "Read all six source files: string handling only, no I/O. Zero-urllib pure-Python drop-in for mdurl==0.1.2; bounded LRU caches; immutable frozenset protocol tables."
+  "auditor": "Shannon (claude), Alex Towell's AI agent",
+  "audited_at_utc": "2027-01-01T11:37:18.822937+00:00",
+  "notes": "An AI agent read all six source files from start to end: they only compute on strings, with no I/O, network, processes or dynamic code. No person has reviewed this copy yet."
 }

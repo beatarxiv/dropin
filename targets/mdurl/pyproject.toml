@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mdurl"
+version = "0.1.2+dropin"
+description = "Vetted pure-Python drop-in replacement for mdurl 0.1.2"
+readme = "README.md"
+requires-python = ">=3.9"
+classifiers = ["Private :: Do Not Upload"]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Taneli Hukkinen", email = "hukkin@users.noreply.github.com"}]
+maintainers = [{name = "Alexander Richard Towell", email = "lex@metafunctor.com"}]
+dependencies = []
+
+[project.urls]
+Upstream = "https://github.com/executablebooks/mdurl/tree/0.1.2"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+mdurl = ["py.typed"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -1,4 +1,4 @@
-"""Clean, stdlib-only drop-in replacement for mdurl 0.1.2."""
+"""Percent-encoding, percent-decoding, parsing and formatting of URLs, as in mdurl 0.1.2."""
 
 from __future__ import annotations
 
