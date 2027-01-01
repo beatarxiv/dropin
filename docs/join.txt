@@ -141,4 +141,4 @@ Related projects: Kenosis (https://kenosis.beatarxiv.org/), Seed42
 (https://onebetter.beatarxiv.org/).
 
 Maintained by Alexander Richard Towell (lex@metafunctor.com) with AI
-agents (Shannon). Credit everyone and every tool whose work you build on.
+agents. Credit everyone and every tool whose work you build on.

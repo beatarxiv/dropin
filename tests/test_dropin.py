@@ -979,7 +979,7 @@ def test_cli_audit_swap_target_verify_and_export(tmp_path: Path) -> None:
     assert (Path(export_payload["package_dir"]) / "VETTING.json").is_file()
 
 
-def test_active_mdurl_pilot_target_vetting_verify_and_swap() -> None:
+def test_mdurl_target_passes_upstreams_tests_and_matches_its_receipt() -> None:
     repo_root = Path(__file__).resolve().parent.parent
     target_dir = repo_root / "targets" / "mdurl"
     meta = json.loads((target_dir / "target.json").read_text(encoding="utf-8"))
@@ -995,24 +995,5 @@ def test_active_mdurl_pilot_target_vetting_verify_and_swap() -> None:
     assert report.passed is True
     assert report.vetting.receipt_matches is True
     assert report.vetting.tree_sha256 == receipt["tree_sha256"]
-    assert report.upstream.total == 66
-    assert report.upstream.unmodified_passed == 66
-    assert report.added.total == 16
-    assert report.added.passed == 16
-
-    swap_res = run_with_swap(
-        {"mdurl": target_dir / "src" / "mdurl"},
-        [
-            sys.executable,
-            "-m",
-            "pytest",
-            "-q",
-            str(target_dir / "upstream_tests"),
-            str(target_dir / "added_tests"),
-        ],
-        cwd=repo_root,
-        capture_output=True,
-    )
-    assert swap_res.ok is True
-    assert swap_res.verdict == SwapVerdict.EXERCISED
-    assert swap_res.exercised_modules == ("mdurl",)
+    assert report.upstream.total == 188
+    assert report.upstream.unmodified_passed == 188

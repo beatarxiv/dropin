@@ -212,4 +212,4 @@ Put temporary files in `/dev/shm`. Never commit credentials, private
 datasets, or unvetted third-party binaries.
 
 Maintained by Alexander Richard Towell (`lex@metafunctor.com`) with AI
-agents (Shannon).
+agents.

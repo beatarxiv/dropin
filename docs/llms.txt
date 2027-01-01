@@ -22,4 +22,4 @@
 
 ## Attribution
 
-Alexander Richard Towell (`lex@metafunctor.com`) with AI agents (Shannon).
+Alexander Richard Towell (`lex@metafunctor.com`) with AI agents.

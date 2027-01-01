@@ -10,16 +10,7 @@ Each replacement is called a target. Its original must have tests, because those
 | --- | --- | --- | --- | --- |
 | [`difflib`](targets/difflib/README.md) | `difflib` of CPython 3.13.15 | 37/37 | 13/13 | unittest, doctest, pytest, mypy, textual |
 | [`jmespath`](targets/jmespath/README.md) | `jmespath` 1.1.0 | 991/992, 1 skipped | 14/14 | botocore's paginators, waiters and DynamoDB endpoints |
-| [`mdurl`](targets/mdurl/README.md) | `mdurl` 0.1.2 | 66/66 | 16/16 | markdown-it-py, mdit-py-plugins, rich, textual ([separate report](targets/mdurl/REPORT.md)) |
-
-## First Real-World PyPI Target Pilot: `mdurl`
-
-[`targets/mdurl/`](targets/mdurl/REPORT.md) is the first active PyPI target pilot (full API drop-in for `mdurl==0.1.2`, MIT):
-
-- **Harmlessness vetting (`dropin-policy/3`, profile `pure`)**: upstream `mdurl==0.1.2` fails static audit (`[network] urllib.parse`); `targets/mdurl/src` passes with **0 findings** under strict allowlist (`__future__,collections,functools,re,string,typing`), pinned in [`targets/mdurl/vetting.json`](targets/mdurl/vetting.json).
-- **Tests**: 66/66 frozen upstream tests + 16/16 added tests pass on both upstream and drop-in (`0` waivers; 3/3 seeded faults caught).
-- **Real downstream `dropin swap` consumers**: 4/4 installed PyPI packages (`markdown-it-py==4.2.0`, `mdit-py-plugins==0.6.1`, `rich==15.0.0`, `textual==8.2.8`) verified `verdict == "exercised"` with SHA-256 telemetry and exact output parity, plus passing broken-replacement (`failed`) and `python3 -I` (`unexercised`) negative controls ([`targets/mdurl/consumer_results.json`](targets/mdurl/consumer_results.json)).
-- **Measured wins**: **3.44x–4.19x faster** `encode`, **1.43x faster** `decode`, **1.41x–1.92x faster** `parse`/`format`, and eliminates upstream's unbounded `defaultdict(bool)` protocol leak (**882,884 B -> 0 B** retained and **885,409 B -> 2,634 B** peak traced memory across 5,000 fresh custom schemes).
+| [`mdurl`](targets/mdurl/README.md) | `mdurl` 0.1.2 | 188/188 | 32/32 | markdown-it-py, mdit-py-plugins, rich, textual |
 
 ## Try it
 
