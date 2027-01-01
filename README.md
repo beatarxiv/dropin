@@ -2,7 +2,7 @@
 
 **Build, harden, vet, and ship interchangeable pure-Python drop-in replacements for existing libraries and tools.**
 
-`dropin` is a public-contract TDD, pure-harmlessness vetting, and interchangeability workshop scoped strictly to **existing libraries and tools that already have a concrete behavioral oracle and test suite**—sourced from GitHub repositories, PyPI packages, the Python standard library, or [`../kolmolib`](../kolmolib) outputs. There is no Minimum Description Length (MDL) or bit-counting metric: contributors optimize for clarity, typing, documentation, correctness, security, performance, and API ergonomics while pinning every vetted tree to a SHA-256 digest and verifying drop-in compatibility against real downstream callers.
+`dropin` is a public-contract TDD, pure-harmlessness vetting, and interchangeability workshop scoped strictly to **existing libraries and tools that already have a concrete behavioral oracle and test suite**. They come from GitHub repositories, PyPI packages, the Python standard library, or [Kenosis](https://github.com/beatarxiv/kenosis). There is no Minimum Description Length (MDL) or bit-counting metric: contributors optimize for clarity, typing, documentation, correctness, security, performance, and API ergonomics while pinning every vetted tree to a SHA-256 digest and verifying drop-in compatibility against real downstream callers.
 
 **v1 Harmlessness Scope (`pure` only):** in v1, every dropin target is strictly pure Python with zero third-party runtime dependencies and no network, subprocess, filesystem-write, dynamic-execution, native/FFI, environment-mutation, or reflection hazards (`harmlessness_profile: "pure"`).
 
@@ -11,14 +11,14 @@ Greenfield or creative projects without an executable behavioral oracle are out 
 `dropin` serves three roles:
 
 1. **Drop-in replacement workshop for existing libraries and tools**: target any GitHub repo, PyPI package, or Python stdlib module that has a concrete oracle and test suite—hardening, fixing bugs, fuzzing security edge cases, auditing pure harmlessness, and verifying transparent swap-in compatibility.
-2. **Stage 2 downstream of [`kolmolib`](../kolmolib)** ([`github.com/queelius/kolmolib`](https://github.com/queelius/kolmolib)): take a compact abstraction basis discovered under `kolmolib`'s MDL benchmark and turn it into a documented, typed, vetted, installable drop-in package.
-3. **No-MDL scientific control arm for [`kolmolib`](../kolmolib)**: run standard public-contract TDD engineering on identical library targets without MDL bit pressure, so downstream maintainability, transfer, and defect rates can be compared directly.
+2. **Stage 2 downstream of [Kenosis](https://github.com/beatarxiv/kenosis)**: take a compact abstraction basis discovered under Kenosis's MDL benchmark and turn it into a documented, typed, vetted, installable drop-in package.
+3. **No-MDL scientific control arm for Kenosis**: run standard public-contract TDD engineering on identical library targets without MDL bit pressure, so downstream maintainability, transfer, and defect rates can be compared directly.
 
-Sibling repositories in this workspace:
+Sibling projects:
 
-- [`../kolmolib`](../kolmolib) ([`github.com/queelius/kolmolib`](https://github.com/queelius/kolmolib)): Stage 1 MDL library compression benchmark.
-- [`../seed42`](../seed42): MDL program discovery for data-generating processes.
-- [`../onebetter`](../onebetter): BeatArXiv mathematical scoreboard mirror.
+- [Kenosis](https://kenosis.beatarxiv.org/): how short can a Python library get without changing what it does?
+- [Seed42](https://seed42.beatarxiv.org/): what process produced a dataset?
+- [OneBetter](https://onebetter.beatarxiv.org/): improve a published mathematical bound.
 
 Alexander Richard Towell (`lex@metafunctor.com`) maintains `dropin`. Implementation with AI agents (Shannon).
 
@@ -47,8 +47,8 @@ python3 -m dropin swap statistics=/path/to/alt_statistics.py -- \
 
 # 3. Scaffold a normal-GitHub target package (pyproject.toml, src/, tests/upstream/, tests/added/, waivers.json)
 python3 -m dropin target statistics_core \
-    --source ../kolmolib/libraries/statistics_core/archive/gen1_compressed \
-    --from-kolmolib statistics_core
+    --source https://github.com/beatarxiv/kenosis/tree/main/libraries/statistics_core/archive/gen1_compressed \
+    --from-kenosis statistics_core
 
 # 4. Run full verification (pure audit + JUnit XML upstream/added tests + waivers + swap checks)
 python3 -m dropin verify targets/mdurl --json

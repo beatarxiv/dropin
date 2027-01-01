@@ -887,7 +887,7 @@ def test_cli_audit_swap_target_verify_and_export(tmp_path: Path) -> None:
             "statistics_core",
             "--source",
             str(source_path),
-            "--from-kolmolib",
+            "--from-kenosis",
             "statistics_core",
             "--targets-dir",
             str(targets_dir),
@@ -903,8 +903,7 @@ def test_cli_audit_swap_target_verify_and_export(tmp_path: Path) -> None:
     assert meta["schema"] == TARGET_SCHEMA
     assert meta["status"] == "draft"
     assert meta["harmlessness_profile"] == HARMLESSNESS_PROFILE_PURE
-    assert meta["from_kolmolib"] == "statistics_core"
-    assert meta["kolmolib_path"] == "../kolmolib/libraries/statistics_core/"
+    assert meta["from_kenosis"] == "statistics_core"
     assert (target_dir / "pyproject.toml").is_file()
     assert (target_dir / "src" / "statistics_core" / "__init__.py").is_file()
     assert (target_dir / "tests" / "upstream").is_dir()

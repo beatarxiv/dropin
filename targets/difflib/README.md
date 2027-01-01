@@ -19,7 +19,7 @@ These files come from the tag `v3.13.15` of [python/cpython](https://github.com/
 | [`Lib/test/test_difflib_expect.html`](https://raw.githubusercontent.com/python/cpython/v3.13.15/Lib/test/test_difflib_expect.html) | `c5c6dc0cc6cdc3417611141e0bfdf35e584d09a89f1b20a33272e05666ac1b71` | Unchanged in `tests/upstream/` |
 | [`LICENSE`](https://raw.githubusercontent.com/python/cpython/v3.13.15/LICENSE) | `78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb` | Unchanged in `LICENSE` |
 
-The starting point was `difflib_core` from kolmolib, a shortened version of the same module that leaves out four of the public names. It is the file `libraries/difflib_core/archive/gen1_compressed/difflib_core.py` at kolmolib commit `1ae2119d13a34b97f7ba1fb9c8fb58d07f8a0ccd`, with SHA-256 `7d4775312517865214f6df9bd4a580796b027c6cc1d803b8c98cabf16a7a1a1d`.
+The starting point was `difflib_core` from [Kenosis](https://github.com/beatarxiv/kenosis), a shortened version of the same module that leaves out four of the public names. It is the file [`libraries/difflib_core/archive/gen1_compressed/difflib_core.py`](https://github.com/beatarxiv/kenosis/blob/e5e462f4e1536090d57f946910498bd5529daf34/libraries/difflib_core/archive/gen1_compressed/difflib_core.py) at commit `e5e462f4e1536090d57f946910498bd5529daf34`, with SHA-256 `7d4775312517865214f6df9bd4a580796b027c6cc1d803b8c98cabf16a7a1a1d`.
 
 ## What was changed
 

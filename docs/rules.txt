@@ -8,9 +8,10 @@ gating, and the release trust boundary.
 0. TARGET SCOPE (EXECUTABLE ORACLE + PURE v1 HARMLESSNESS)
 
 Dropin is exclusively for vetted, interchangeable drop-in replacements of
-existing libraries and tools—sourced from GitHub repos, PyPI packages,
-the Python standard library, or ../kolmolib outputs. Every target must
-specify a concrete behavioral oracle and test suite against which drop-in
+existing libraries and tools. They come from GitHub repos, PyPI packages,
+the Python standard library, or Kenosis
+(https://github.com/beatarxiv/kenosis). Every target must specify a
+concrete behavioral oracle and test suite against which drop-in
 compatibility can be checked mechanically.
 
 In v1, every target is strictly scoped to `harmlessness_profile: "pure"`:

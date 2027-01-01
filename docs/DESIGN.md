@@ -1,21 +1,21 @@
 # dropin Design Blueprint
 
-`dropin` focuses on **vetted, interchangeable pure-Python drop-in replacements for existing libraries and tools**—anything with a concrete behavioral oracle and test suite (GitHub repositories, PyPI packages, Python standard library modules, or [`../kolmolib`](../kolmolib) outputs).
+`dropin` focuses on **vetted, interchangeable pure-Python drop-in replacements for existing libraries and tools**. A target can be anything with a concrete behavioral oracle and test suite: a GitHub repository, a PyPI package, a Python standard library module, or a shortened library from [Kenosis](https://github.com/beatarxiv/kenosis).
 
 **v1 Scope (`pure` only):** in v1, all targets enforce `harmlessness_profile: "pure"` (zero third-party runtime dependencies, zero I/O-write/network/subprocess/native/reflection hazards). Greenfield or creative software projects without an executable behavioral oracle are intentionally out of scope; those belong to a different kind of `join.txt`.
 
 ## 1. Oracle-Backed Drop-In Pipeline and Scientific Control Arm
 
-`dropin` supports both standalone drop-in replacement targets and direct pairing with [`../kolmolib`](../kolmolib) (`https://github.com/queelius/kolmolib`):
+`dropin` supports both standalone drop-in replacement targets and direct pairing with [Kenosis](https://github.com/beatarxiv/kenosis), the sibling project that measures how short a library can get:
 
 - **Standalone Drop-In Targets**: target any pure GitHub repo, PyPI package, or Python stdlib module that provides a concrete behavioral oracle and test suite via `python3 -m dropin target <name> --source <path-or-url> --oracle <oracle>`.
-- **Stage 1 (`kolmolib`) -> Stage 2 (`dropin`)**: import a compact abstraction basis discovered under `kolmolib`'s Kraft-verified AST-PCFG MDL scorer (recorded via `from_kolmolib` provenance in `target.json`) and turn it into an industrial drop-in library: clean public API, full type annotations, readable docstrings, public-contract tests, static + manual harmlessness vetting, and swap verification against real downstream suites.
+- **Stage 1 (Kenosis) -> Stage 2 (`dropin`)**: import a compact abstraction basis discovered under Kenosis's Kraft-verified AST-PCFG MDL scorer (`from_kenosis` in `target.json` records its library id) and turn it into an industrial drop-in library: clean public API, full type annotations, readable docstrings, public-contract tests, static + manual harmlessness vetting, and swap verification against real downstream suites.
 - **No-MDL Scientific Control Arm**: run the exact same oracle-backed starting library through `dropin` directly—without MDL bit pressure—and measure downstream transfer, defect rates, code clarity, and maintenance cost against Stage 1 -> Stage 2 outputs.
 - **Normal GitHub Coordination**: each target is a standard PEP 621 package under `targets/<name>/` (`pyproject.toml`, `LICENSE`, `src/<pkg>/`, `tests/upstream/`, `tests/added/`, `target.json`, `waivers.json`, `README.md`), and contributors coordinate through normal GitHub Issues and Pull Requests (`Fixes #N`).
 
 ```
                  +----------------------+
-  baseline lib ->| Stage 1: kolmolib    |---(basis + provenance)---+
+  baseline lib ->| Stage 1: Kenosis     |---(basis + provenance)---+
                  | (MDL + Breaker)      |                          |
                  +----------------------+                          v
                                                          +----------------------+

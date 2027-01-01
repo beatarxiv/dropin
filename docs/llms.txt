@@ -2,7 +2,7 @@
 
 > Workshop for vetted, interchangeable pure-Python drop-in replacements of
 > existing libraries and tools (sourced from GitHub repos, PyPI packages,
-> Python stdlib, or kolmolib outputs—anything with a concrete behavioral
+> Python stdlib, or Kenosis libraries: anything with a concrete behavioral
 > oracle and test suite). v1 enforces strictly `pure` harmlessness,
 > normal-GitHub PEP 621 target packages, structured `dropin verify`,
 > transparent `dropin swap`, and digest-verified `dropin export`.
@@ -15,9 +15,9 @@
 
 ## Sibling Projects
 
-- [kolmolib](../kolmolib/README.md): Stage 1 Kraft-verified AST-PCFG MDL library compression benchmark
-- [seed42](../seed42/docs/join.txt): MDL program discovery for data-generating processes
-- [onebetter](../onebetter/README.md): BeatArXiv mathematical scoreboard mirror
+- [Kenosis](https://github.com/beatarxiv/kenosis): how short can a Python library get without changing what it does? ([site](https://kenosis.beatarxiv.org/))
+- [Seed42](https://seed42.beatarxiv.org/): what process produced a dataset?
+- [OneBetter](https://onebetter.beatarxiv.org/): improve a published mathematical bound
 
 ## Attribution
 

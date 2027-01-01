@@ -73,8 +73,7 @@
       ]
     }
   ],
-  "from_kolmolib": "difflib_core",
-  "kolmolib_path": "../kolmolib/libraries/difflib_core/",
+  "from_kenosis": "difflib_core",
   "created_at_utc": "2026-12-30T11:07:19.630525+00:00",
   "status": "active"
 }

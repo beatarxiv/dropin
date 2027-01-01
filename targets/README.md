@@ -1,6 +1,6 @@
 # dropin Targets
 
-Each target represents an existing library or tool with a concrete behavioral oracle and test suite—sourced from a GitHub repo, a PyPI package, the Python standard library, or a `../kolmolib` output. In v1, all targets enforce `harmlessness_profile: "pure"` (pure Python, zero third-party runtime dependencies). Greenfield or creative projects without an executable oracle are out of scope here.
+Each target represents an existing library or tool with a concrete behavioral oracle and test suite. It comes from a GitHub repo, a PyPI package, the Python standard library, or [Kenosis](https://github.com/beatarxiv/kenosis). In v1, all targets enforce `harmlessness_profile: "pure"` (pure Python, zero third-party runtime dependencies). Greenfield or creative projects without an executable oracle are out of scope here.
 
 Each target under `targets/<name>/` is a **normal PEP 621 Python package** so plain `pytest` and `pip install -e .` work out of the box:
 
@@ -32,13 +32,13 @@ python3 -m dropin target mylib \
     --license MIT \
     --allow-imports collections,re,typing
 
-# Stage 2 graduation or no-MDL control arm from ../kolmolib
+# Target that starts from a shortened Kenosis library
 python3 -m dropin target statistics_core \
-    --source ../kolmolib/libraries/statistics_core/archive/gen1_compressed \
-    --from-kolmolib statistics_core
+    --source https://github.com/beatarxiv/kenosis/tree/main/libraries/statistics_core/archive/gen1_compressed \
+    --from-kenosis statistics_core
 ```
 
-When `--from-kolmolib <lib_id>` is supplied, `target.json` records both `from_kolmolib: "<lib_id>"` and a relative provenance backlink to `../kolmolib/libraries/<lib_id>/`.
+`--from-kenosis <library-id>` is recorded as `from_kenosis` in `target.json`. The target's README and the exported README link to that library in the public Kenosis repository.
 
 ## Verification, Swap, and Export Workflow
 

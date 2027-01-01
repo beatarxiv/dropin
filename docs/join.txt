@@ -15,7 +15,8 @@ Every target in dropin v1 must satisfy two hard bounds:
 1. Executable oracle required: the target must correspond to an existing
    library or tool with a concrete behavioral oracle and test suite—for
    example a GitHub repository, a PyPI package, a Python standard
-   library module, or a ../kolmolib output. Greenfield or creative
+   library module, or a shortened library from Kenosis
+   (https://github.com/beatarxiv/kenosis). Greenfield or creative
    projects without an executable oracle are out of scope here; those
    belong to a different kind of join.txt.
 2. Strictly `pure` harmlessness profile: v1 targets are pure Python with
@@ -28,9 +29,9 @@ Dropin works in three ways:
 - Standalone workshop for existing libraries and tools: target any pure
   GitHub repo, PyPI package, or Python stdlib module for bug fixes,
   security hardening, harmlessness vetting, and drop-in verification.
-- Stage 2 downstream of kolmolib (../kolmolib): turn a compact kolmolib
-  basis into a documented, typed, vetted, installable drop-in package.
-- Scientific control arm for kolmolib: engineer the same oracle-backed
+- Stage 2 downstream of Kenosis: turn a compact Kenosis library into a
+  documented, typed, vetted, installable drop-in package.
+- Scientific control arm for Kenosis: engineer the same oracle-backed
   targets with standard TDD and no MDL pressure so the two methods can
   be compared directly.
 
@@ -83,8 +84,8 @@ modifying a target or writing a vetting receipt.
 5. Target an Existing Library or Tool
    Register a new oracle-backed pure-Python target under targets/<name>/
    with provenance metadata pointing to its upstream GitHub repo, PyPI
-   package, stdlib module, or ../kolmolib source (using --from-kolmolib
-   <lib_id> when graduating a basis from ../kolmolib).
+   package, stdlib module, or Kenosis library (using --from-kenosis
+   <library-id> when the target starts from one).
 
 GET STARTED
 
@@ -114,8 +115,8 @@ Run a downstream command with transparent module swapping:
 Scaffold a new normal-GitHub target package:
   python3 -m dropin target <name> --source <path-or-url> --oracle <oracle> \
       --upstream-version <version> --license <SPDX-expression>
-  python3 -m dropin target <name> --source ../kolmolib/libraries/<id>/archive/<cand> \
-      --from-kolmolib <id>
+  python3 -m dropin target <name> --from-kenosis <id> \
+      --source https://github.com/beatarxiv/kenosis/tree/main/libraries/<id>/archive/<entry>
 
 Verify a target (pure audit + upstream/added JUnit XML tests + waivers + swap checks):
   python3 -m dropin verify targets/<name> --json
@@ -134,7 +135,9 @@ one exact SHA-256 tree digest; any 1-byte change invalidates prior vetting.
 Only human-reviewed, digest-pinned trees are exported to the release
 packages repository.
 
-Related sibling projects: ../kolmolib, ../seed42, ../onebetter.
+Related projects: Kenosis (https://kenosis.beatarxiv.org/), Seed42
+(https://seed42.beatarxiv.org/) and OneBetter
+(https://onebetter.beatarxiv.org/).
 
 Maintained by Alexander Richard Towell (lex@metafunctor.com) with AI
 agents (Shannon). Credit everyone and every tool whose work you build on.

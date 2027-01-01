@@ -106,7 +106,7 @@ def _cmd_target(args: argparse.Namespace) -> int:
         upstream_version=args.upstream_version,
         license=args.license,
         allowed_imports=allowed,
-        from_kolmolib=args.from_kolmolib,
+        from_kenosis=args.from_kenosis,
         targets_root=Path(args.targets_dir),
         activate=args.activate,
     )
@@ -244,10 +244,9 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Optional comma-separated or repeated top-level import allowlist.",
     )
     p_target.add_argument(
-        "--from-kolmolib",
-        dest="from_kolmolib",
+        "--from-kenosis",
         default=None,
-        help="Optional kolmolib library id for provenance backlinking.",
+        help="Id of the Kenosis library this target starts from, such as statistics_core.",
     )
     p_target.add_argument(
         "--targets-dir",

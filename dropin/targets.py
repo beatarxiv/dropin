@@ -17,6 +17,7 @@ TARGET_SCHEMA = "dropin-target/1"
 WAIVERS_SCHEMA = "dropin-waivers/1"
 MAINTAINER_NAME = "Alexander Richard Towell"
 MAINTAINER_EMAIL = "lex@metafunctor.com"
+KENOSIS_REPO_URL = "https://github.com/beatarxiv/kenosis"
 _TARGET_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
 _PEP440_PUBLIC_RE = re.compile(r"(\d+!)?\d+(\.\d+)*((a|b|rc)\d+)?(\.post\d+)?(\.dev\d+)?")
 _SPDX_EXPRESSION_RE = re.compile(r"[A-Za-z0-9.+() -]+")
@@ -177,8 +178,7 @@ def _normalize_allowed_imports(
 class TargetSpec:
     name: str
     source: str
-    from_kolmolib: str | None
-    kolmolib_path: str | None
+    from_kenosis: str | None
     created_at_utc: str
     status: TargetStatus = TargetStatus.DRAFT
     schema: str = TARGET_SCHEMA
@@ -201,6 +201,13 @@ class TargetSpec:
         """Version of the built package: upstream's when recorded, else a neutral placeholder."""
         return self.upstream_version or "0.1.0"
 
+    @property
+    def kenosis_url(self) -> str | None:
+        """Public page of the Kenosis library this target started from."""
+        if self.from_kenosis is None:
+            return None
+        return f"{KENOSIS_REPO_URL}/tree/main/libraries/{self.from_kenosis}"
+
     def to_dict(self) -> dict[str, Any]:
         status_value = self.status.value if isinstance(self.status, TargetStatus) else str(self.status)
         return {
@@ -214,8 +221,7 @@ class TargetSpec:
             "harmlessness_profile": self.harmlessness_profile,
             "allowed_imports": list(self.allowed_imports) if self.allowed_imports is not None else None,
             "swap_checks": [check.to_dict() for check in self.swap_checks],
-            "from_kolmolib": self.from_kolmolib,
-            "kolmolib_path": self.kolmolib_path,
+            "from_kenosis": self.from_kenosis,
             "created_at_utc": self.created_at_utc,
             "status": status_value,
         }
@@ -277,8 +283,9 @@ class TargetSpec:
             harmlessness_profile=profile,
             allowed_imports=allowed_imports,
             swap_checks=swap_checks,
-            from_kolmolib=data.get("from_kolmolib"),
-            kolmolib_path=data.get("kolmolib_path"),
+            from_kenosis=_parse_optional(
+                data.get("from_kenosis"), field="from_kenosis", pattern=_TARGET_NAME_RE
+            ),
             created_at_utc=created_at,
             status=status,
         )
@@ -445,7 +452,7 @@ def scaffold_target(
     upstream_version: str | None = None,
     license: str | None = None,
     allowed_imports: Sequence[str] | set[str] | None = None,
-    from_kolmolib: str | None = None,
+    from_kenosis: str | None = None,
     targets_root: Path | str = Path("targets"),
     activate: bool = False,
     base_dir: Path | str | None = None,
@@ -465,8 +472,7 @@ def scaffold_target(
     )
     resolved_license = _parse_optional(license, field="license", pattern=_SPDX_EXPRESSION_RE)
     normalized_allowed = _normalize_allowed_imports(allowed_imports)
-    if from_kolmolib is not None and not _TARGET_NAME_RE.match(from_kolmolib):
-        raise ValueError(f"invalid kolmolib library id: {from_kolmolib!r}")
+    kenosis_id = _parse_optional(from_kenosis, field="from_kenosis", pattern=_TARGET_NAME_RE)
 
     target_dir = Path(targets_root) / name
     if target_dir.exists():
@@ -491,7 +497,6 @@ def scaffold_target(
                 f"cannot activate target: source directory is empty: {cleaned_source}"
             )
 
-    kolmolib_path = f"../kolmolib/libraries/{from_kolmolib}/" if from_kolmolib else None
     spec = TargetSpec(
         name=name,
         package_name=resolved_pkg,
@@ -502,8 +507,7 @@ def scaffold_target(
         harmlessness_profile=HARMLESSNESS_PROFILE_PURE,
         allowed_imports=normalized_allowed,
         swap_checks=(),
-        from_kolmolib=from_kolmolib,
-        kolmolib_path=kolmolib_path,
+        from_kenosis=kenosis_id,
         created_at_utc=dt.datetime.now(dt.timezone.utc).isoformat(),
         status=TargetStatus.DRAFT,
     )
@@ -536,10 +540,8 @@ def scaffold_target(
         f"- License: `{spec.license or 'not recorded yet'}`",
         f"- Harmlessness profile: `{spec.harmlessness_profile}`",
     ]
-    if spec.from_kolmolib and spec.kolmolib_path:
-        provenance_lines.append(
-            f"- Kolmolib provenance: `{spec.from_kolmolib}` (`{spec.kolmolib_path}`)"
-        )
+    if spec.kenosis_url is not None:
+        provenance_lines.append(f"- Kenosis library: [`{spec.from_kenosis}`]({spec.kenosis_url})")
     provenance_block = "\n".join(provenance_lines)
 
     readme = (

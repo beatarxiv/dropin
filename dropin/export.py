@@ -436,8 +436,8 @@ def _render_readme(
     ]
     if spec.oracle != spec.source:
         provenance.append(f"- Behavior checked against: {spec.oracle}")
-    if spec.from_kolmolib:
-        provenance.append(f"- Kolmolib library: {spec.from_kolmolib}")
+    if spec.kenosis_url is not None:
+        provenance.append(f"- Kenosis library: [`{spec.from_kenosis}`]({spec.kenosis_url})")
 
     upstream, added = report.upstream, report.added
     added_line = f"{added.passed} of {added.total} passed" if added.total else "none"
