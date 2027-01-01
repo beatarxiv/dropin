@@ -17,6 +17,7 @@ TARGET_SCHEMA = "dropin-target/1"
 WAIVERS_SCHEMA = "dropin-waivers/1"
 MAINTAINER_NAME = "Alexander Richard Towell"
 MAINTAINER_EMAIL = "lex@metafunctor.com"
+DROPIN_REPO_URL = "https://github.com/beatarxiv/dropin"
 KENOSIS_REPO_URL = "https://github.com/beatarxiv/kenosis"
 DEFAULT_REQUIRES_PYTHON = ">=3.10"
 _TARGET_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")

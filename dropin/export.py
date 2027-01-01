@@ -25,9 +25,11 @@ from dataclasses import asdict, dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from .local_paths import HOME_DIR_RE, scrub_local_paths
 from .targets import (
+    DROPIN_REPO_URL,
     MAINTAINER_EMAIL,
     MAINTAINER_NAME,
     TargetSpec,
@@ -384,6 +386,7 @@ def _render_readme(
     entry: ExportIndexEntry,
     report: VerifyReport,
     *,
+    target_folder: str,
     source_name: str,
     notice_names: list[str],
     consumer_report: dict[str, Any] | None,
@@ -397,6 +400,15 @@ def _render_readme(
         intro = f"**This is not the official `{entry.package_name}` package.** It is a {role}."
     else:
         intro = f"A {role}."
+    intro += (
+        f" It comes from [dropin]({DROPIN_REPO_URL}), which makes such replacements and checks them "
+        "against the original's own tests."
+    )
+    folder_url = f"{DROPIN_REPO_URL}/tree/main/targets/{quote(target_folder)}"
+    folder_note = (
+        f"Before you rely on it, look in [its folder in dropin]({folder_url}) for the changes from "
+        "the original, the known differences and the source reviews (`reviews.json`)."
+    )
 
     if entry.pinned_ref == UNPINNED_REF:
         install_note = f"Replace `{UNPINNED_REF}` with the commit or tag you want:"
@@ -408,10 +420,11 @@ def _render_readme(
             + install_note
         )
 
+    shipped_src = f"/path/to/dropin-packages/{entry.subdirectory}/src"
     if shipped == original:
         import_note = (
-            f"The import name is `{original}`, the same as upstream, so existing code does not "
-            "change. "
+            f"The import name is `{original}`, the same as upstream, so your imports stay the "
+            "same. "
         )
         if uses_upstream_name:
             import_note += (
@@ -430,8 +443,11 @@ def _render_readme(
                 "package again."
             )
         import_line = f"import {original}"
-        swap_note = "To try it on an existing project without installing it, use `dropin swap`:"
-        replacement = f"/path/to/dropin-packages/{entry.subdirectory}/src/{source_name}"
+        swap_note = (
+            "To try it on an existing project without installing it, use `dropin swap`. Run this from "
+            "a checkout of dropin:"
+        )
+        replacement = f"{shipped_src}/{source_name}"
     else:
         if original in sys.stdlib_module_names:
             import_note = (
@@ -444,7 +460,10 @@ def _render_readme(
                 f"upstream `{original}`."
             )
         import_line = f"import {shipped} as {original}"
-        swap_note = "To run existing code against it without editing imports, use `dropin swap`:"
+        swap_note = (
+            "To run existing code against it without editing imports, install it and use "
+            "`dropin swap`. Run this from a checkout of dropin:"
+        )
         replacement = shipped
 
     provenance = [
@@ -509,6 +528,8 @@ def _render_readme(
         "",
         intro,
         "",
+        folder_note,
+        "",
         "## Install",
         "",
         install_note,
@@ -526,7 +547,7 @@ def _render_readme(
         swap_note,
         "",
         "```sh",
-        f"python3 -m dropin swap {original}={replacement} -- pytest -q",
+        f"python3 -m dropin swap {original}={replacement} -- pytest -q /path/to/your/project",
         "```",
         "",
         "## Provenance",
@@ -537,8 +558,8 @@ def _render_readme(
         "",
         *checks,
         "",
-        f"{digest_note} Run `python3 -m dropin audit src` here to recompute it. The audit is "
-        "static, so read the source before you rely on it.",
+        f"{digest_note} To recompute it, run `python3 -m dropin audit {shipped_src}` from a "
+        "checkout of dropin. The audit is static, so read the source before you rely on it.",
         "",
         "## Files",
         "",
@@ -680,6 +701,7 @@ def export_target(
                 spec,
                 entry,
                 report,
+                target_folder=root.name,
                 source_name=source.name,
                 notice_names=notice_names,
                 consumer_report=consumer_report,
