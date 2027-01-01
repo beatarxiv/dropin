@@ -221,9 +221,10 @@ Releases:
 - `dropin export` writes digest-pinned trees as standalone PEP 621 packages
   for a separate packages repository, which is under Alexander Richard
   Towell's control.
-- Downstream users install from pinned commit SHAs or signed tags of that
-  repository (for example `pip install git+https://...@<tag-or-sha>`), and
-  not from workshop branches.
+- Users install from a release tag of that repository, or from a full
+  commit SHA if the install must never change (for example
+  `pip install git+https://...@<tag-or-sha>`), and not from workshop
+  branches.
 
 6. ATTRIBUTION AND SAFETY
 
