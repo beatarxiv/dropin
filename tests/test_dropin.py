@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import os
 import shutil
@@ -12,6 +13,8 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from packaging.specifiers import SpecifierSet
+from packaging.version import Version
 
 from dropin import (
     HARMLESSNESS_PROFILE_PURE,
@@ -283,8 +286,8 @@ def test_targets_scaffold_normal_github_layout_and_activation(tmp_path: Path) ->
     assert meta["swap_checks"] == []
     assert meta["status"] == TargetStatus.DRAFT.value
 
-    # The package carries upstream's version and license, not a default. It has upstream's name, so
-    # the version says that it isn't upstream's release, and PyPI must refuse an upload.
+    # The package carries upstream's version and license, not a default. The version says that it
+    # isn't upstream's release, and PyPI must refuse an upload.
     tomllib = pytest.importorskip("tomllib")
     project = tomllib.loads((draft_dir / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert (project["version"], project["license"]) == ("1.0.0+dropin", "PSF-2.0")
@@ -745,7 +748,7 @@ def test_export_of_a_stdlib_module_is_renamed_and_importable(tmp_path: Path) -> 
     )
     result = export_target(target, tmp_path / "out")
     assert result.entry.import_name == "dropin_colorsys"
-    assert (result.entry.package_name, result.entry.version) == ("dropin-colorsys", "1.2")
+    assert result.entry.package_name == "dropin-colorsys"
     assert result.entry.tree_sha256 == compute_tree_sha256(target / "src")
     receipt = json.loads((result.package_dir / "VETTING.json").read_text(encoding="utf-8"))
     assert receipt["tree_sha256"] == compute_tree_sha256(result.package_dir / "src")
@@ -754,6 +757,32 @@ def test_export_of_a_stdlib_module_is_renamed_and_importable(tmp_path: Path) -> 
     code = "import sys, dropin_colorsys as c; assert c.two() == 2 and 'colorsys' not in sys.modules"
     env = {**os.environ, "PYTHONPATH": str(result.package_dir / "src")}
     assert subprocess.run([sys.executable, "-c", code], env=env, check=False).returncode == 0
+
+
+def test_export_version_changes_with_the_code(tmp_path: Path) -> None:
+    # pip keeps an installed package if the new one has the same version, so a fix would not arrive.
+    target = _exportable_target(tmp_path, "calc")
+    first = export_target(target, tmp_path / "out").entry
+
+    # pip also drops the leading zeros of an all-digit segment. Find code with such a digest, so
+    # that the index would name a version that pip never shows.
+    source = target / "src" / "calc" / "__init__.py"
+    code = source.read_text(encoding="utf-8")
+    for number in itertools.count():
+        source.write_text(f"{code}X = {number}\n", encoding="utf-8")
+        digest = compute_tree_sha256(target / "src")
+        if digest[0] == "0" and digest[:8].isdigit():
+            break
+    _vet(target)
+    second = export_target(target, tmp_path / "out")
+
+    assert first.version != second.entry.version
+    for version in (first.version, second.entry.version):
+        assert str(Version(version)) == version
+        assert Version(version) in SpecifierSet("==1.2")
+    tomllib = pytest.importorskip("tomllib")
+    pyproject = tomllib.loads((second.package_dir / "pyproject.toml").read_text(encoding="utf-8"))
+    assert pyproject["project"]["version"] == second.entry.version
 
 
 def test_exports_share_an_index_and_hide_local_paths(tmp_path: Path) -> None:
@@ -787,10 +816,7 @@ def test_exports_share_an_index_and_hide_local_paths(tmp_path: Path) -> None:
     second = export_target(calc, out)
     index = json.loads((out / "INDEX.json").read_text(encoding="utf-8"))
     # pip accepts only upstream's name as a replacement for upstream.
-    assert [(entry["package_name"], entry["version"]) for entry in index["packages"]] == [
-        ("calc", "1.2+dropin"),
-        ("geom", "1.2+dropin"),
-    ]
+    assert [entry["package_name"] for entry in index["packages"]] == ["calc", "geom"]
     assert index["packages"][0]["exported_at_utc"] == second.entry.exported_at_utc
 
     emitted = _files(out)

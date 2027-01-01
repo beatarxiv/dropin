@@ -565,9 +565,10 @@ def export_target(
     vetted tree. Standard library replacements become ``dropin_<module>`` instead, because Python
     would never import an installed copy. ``import_name`` overrides either choice.
 
-    A package that keeps the import name also takes upstream's distribution name, with ``+dropin``
-    after the version, so that pip lets it satisfy a dependency on upstream. Any other package is
-    named ``dropin-<target>``. ``package_name`` overrides either choice.
+    A package that keeps the import name also takes upstream's distribution name, so that pip lets
+    it satisfy a dependency on upstream. Any other package is named ``dropin-<target>``.
+    ``package_name`` overrides either choice. The version is upstream's, then ``+dropin`` and the
+    start of the exported tree's digest, so it changes whenever the code does.
 
     Raises ``ExportError`` with a typed ``reason`` when any check fails.
     """
@@ -638,7 +639,7 @@ def export_target(
             package_name=distribution,
             import_name=shipped_name,
             original_import_name=spec.package_name,
-            version=spec.version_as(distribution),
+            version=spec.package_version(shipped_receipt.tree_sha256),
             upstream_version=spec.upstream_version,
             upstream_source=scrub(spec.source),
             license=spec.license,
@@ -664,6 +665,7 @@ def export_target(
                 spec,
                 distribution_name=distribution,
                 import_name=shipped_name,
+                version=entry.version,
                 single_module=staged_source.is_file(),
                 data_files=sorted(
                     path.relative_to(staged_source).as_posix()

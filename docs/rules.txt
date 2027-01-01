@@ -188,10 +188,13 @@ and scripts with `python3 -m dropin swap <orig>=<replacement> -- <cmd>`:
   digests are recorded.
 - A package that keeps the import name also takes upstream's package name,
   so name the target after upstream's package. pip then keeps it when
-  something that depends on upstream is installed. Its version is
-  upstream's with `+dropin` at the end, and its `README.md` says that it
-  isn't the official package. Any other package is named `dropin-<name>`.
-  `--package-name` overrides both.
+  something that depends on upstream is installed. Its `README.md` says
+  that it isn't the official package. Any other package is named
+  `dropin-<name>`. `--package-name` overrides both.
+- A package's version is upstream's, then `+dropin.` and the first 8 hex
+  digits of the digest of the exported `src/`, such as
+  `1.1.0+dropin.d27e0e07`. It changes whenever the code does, because pip
+  keeps an installed package if the new one has the same version.
 - Every package has the classifier `Private :: Do Not Upload`, so PyPI
   refuses it. Upstream's names belong to others there. Install from Git.
 

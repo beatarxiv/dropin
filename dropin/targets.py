@@ -207,13 +207,19 @@ class TargetSpec:
         """Whether pip would take a package with this name for upstream's. Targets have its name."""
         return _normalize_distribution(distribution_name) == _normalize_distribution(self.name)
 
-    def version_as(self, distribution_name: str) -> str:
-        """Version of the package built under this name, based on upstream's when it is recorded.
+    def package_version(self, tree_sha256: str | None = None) -> str:
+        """Version of the package built from this target, based on upstream's when it is recorded.
 
-        ``+dropin`` shows that a package with upstream's name is not upstream's own release.
+        ``+dropin`` shows that it is not upstream's own release. An exported package also gets the
+        start of its source digest. pip keeps an installed package if the new one has the same
+        version, so without the digest it would never install a fix.
         """
-        version = self.upstream_version or "0.1.0"
-        return f"{version}+dropin" if self.uses_upstream_name(distribution_name) else version
+        version = f"{self.upstream_version or '0.1.0'}+dropin"
+        if tree_sha256 is None:
+            return version
+        digest = tree_sha256[:8]
+        # PEP 440 reads an all-digit segment as a number, so pip would show 00012345 as 12345.
+        return f"{version}.{int(digest) if digest.isdigit() else digest}"
 
     @property
     def kenosis_url(self) -> str | None:
@@ -350,6 +356,7 @@ def render_target_pyproject(
     *,
     distribution_name: str | None = None,
     import_name: str | None = None,
+    version: str | None = None,
     single_module: bool = False,
     data_files: Sequence[str] = ("py.typed",),
     license_files: Sequence[str] = (),
@@ -371,7 +378,7 @@ def render_target_pyproject(
         "",
         "[project]",
         f"name = {_toml_str(distribution)}",
-        f"version = {_toml_str(spec.version_as(distribution))}",
+        f"version = {_toml_str(version or spec.package_version())}",
         f"description = {_toml_str(f'Vetted pure-Python drop-in replacement for {described}')}",
         'readme = "README.md"',
         f"requires-python = {_toml_str(spec.requires_python)}",
