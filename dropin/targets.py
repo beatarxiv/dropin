@@ -18,8 +18,10 @@ WAIVERS_SCHEMA = "dropin-waivers/1"
 MAINTAINER_NAME = "Alexander Richard Towell"
 MAINTAINER_EMAIL = "lex@metafunctor.com"
 KENOSIS_REPO_URL = "https://github.com/beatarxiv/kenosis"
+DEFAULT_REQUIRES_PYTHON = ">=3.10"
 _TARGET_NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
 _PEP440_PUBLIC_RE = re.compile(r"(\d+!)?\d+(\.\d+)*((a|b|rc)\d+)?(\.post\d+)?(\.dev\d+)?")
+_PYTHON_VERSIONS_RE = re.compile(r"((^|, *)(~=|[=!<>]=|<|>) *\d+(\.\d+)*(\.\*)?)+")
 _SPDX_EXPRESSION_RE = re.compile(r"[A-Za-z0-9.+() -]+")
 _URL_SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://")
 
@@ -190,6 +192,7 @@ class TargetSpec:
     oracle: str = ""
     upstream_version: str | None = None
     license: str | None = None
+    requires_python: str = DEFAULT_REQUIRES_PYTHON
     harmlessness_profile: str = HARMLESSNESS_PROFILE_PURE
     allowed_imports: tuple[str, ...] | None = None
     swap_checks: tuple[SwapCheckSpec, ...] = ()
@@ -229,6 +232,7 @@ class TargetSpec:
             "oracle": self.oracle,
             "upstream_version": self.upstream_version,
             "license": self.license,
+            "requires_python": self.requires_python,
             "harmlessness_profile": self.harmlessness_profile,
             "allowed_imports": list(self.allowed_imports) if self.allowed_imports is not None else None,
             "swap_checks": [check.to_dict() for check in self.swap_checks],
@@ -262,6 +266,9 @@ class TargetSpec:
         license_id = _parse_optional(
             data.get("license"), field="license", pattern=_SPDX_EXPRESSION_RE
         )
+        requires_python = _parse_optional(
+            data.get("requires_python"), field="requires_python", pattern=_PYTHON_VERSIONS_RE
+        )
         profile = str(data.get("harmlessness_profile", HARMLESSNESS_PROFILE_PURE)).strip()
         if profile != HARMLESSNESS_PROFILE_PURE:
             raise ValueError(
@@ -291,6 +298,7 @@ class TargetSpec:
             oracle=oracle,
             upstream_version=upstream_version,
             license=license_id,
+            requires_python=requires_python or DEFAULT_REQUIRES_PYTHON,
             harmlessness_profile=profile,
             allowed_imports=allowed_imports,
             swap_checks=swap_checks,
@@ -366,7 +374,7 @@ def render_target_pyproject(
         f"version = {_toml_str(spec.version_as(distribution))}",
         f"description = {_toml_str(f'Vetted pure-Python drop-in replacement for {described}')}",
         'readme = "README.md"',
-        'requires-python = ">=3.10"',
+        f"requires-python = {_toml_str(spec.requires_python)}",
         # Packages install from Git. PyPI refuses this classifier, and upstream owns the name there.
         'classifiers = ["Private :: Do Not Upload"]',
     ]

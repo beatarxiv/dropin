@@ -6,6 +6,7 @@
   "oracle": "jmespath==1.1.0",
   "upstream_version": "1.1.0",
   "license": "MIT",
+  "requires_python": ">=3.9",
   "harmlessness_profile": "pure",
   "allowed_imports": [
     "__future__",

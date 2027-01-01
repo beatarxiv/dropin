@@ -30,6 +30,8 @@ from dropin import (
     audit_harmlessness,
     compute_tree_sha256,
     export_target,
+    load_target_spec,
+    render_target_pyproject,
     run_with_swap,
     scaffold_target,
     verify_target,
@@ -326,6 +328,12 @@ def test_targets_scaffold_normal_github_layout_and_activation(tmp_path: Path) ->
     assert activated.status == TargetStatus.ACTIVE
     unlicensed = tomllib.loads((valid_dir / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert "license" not in unlicensed
+
+    # A target that supports an older Python must not be closed to it by the default.
+    assert unlicensed["requires-python"] == ">=3.10"
+    _update_meta(valid_dir, requires_python=">=3.9")
+    older = tomllib.loads(render_target_pyproject(load_target_spec(valid_dir)))["project"]
+    assert older["requires-python"] == ">=3.9"
 
     plain_pytest = subprocess.run(
         [sys.executable, "-m", "pytest", "-q"],

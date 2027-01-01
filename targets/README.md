@@ -9,7 +9,7 @@ targets/<name>/
   pyproject.toml        # PEP 621 package (src/ layout, dependencies = [], pytest config)
   LICENSE               # upstream's license text, copied verbatim (required by dropin export)
   NOTICE                # optional; exported too. Summarize your changes here if the license asks for it, as PSF-2.0 does
-  target.json           # schema "dropin-target/1" (package_name, source, oracle, upstream_version, license, pure profile, allowed_imports, swap_checks)
+  target.json           # schema "dropin-target/1" (package_name, source, oracle, upstream_version, license, requires_python, pure profile, allowed_imports, swap_checks)
   waivers.json          # schema "dropin-waivers/1" (explicit audited waivers for non-contractual upstream tests)
   README.md             # target overview, provenance, and verify/swap/export commands
   src/<package_name>/   # candidate pure-Python drop-in source tree
@@ -56,4 +56,4 @@ python3 -m dropin swap <orig>=targets/<name>/src/<pkg> -- pytest -q /path/to/dow
 python3 -m dropin export targets/<name> --out /dev/shm/dropin-packages
 ```
 
-Name the target after upstream's package, because the exported package takes that name unless it replaces a standard library module. `upstream_version` becomes its version, with `+dropin` at the end if it has upstream's name. `license` is upstream's SPDX expression, such as `MIT` or `PSF-2.0`. Export never fills in either one, and it refuses a target without a `LICENSE` file.
+Name the target after upstream's package, because the exported package takes that name unless it replaces a standard library module. `upstream_version` becomes its version, with `+dropin` at the end if it has upstream's name. `license` is upstream's SPDX expression, such as `MIT` or `PSF-2.0`. Export never fills in either one, and it refuses a target without a `LICENSE` file. `requires_python` says which Python versions the package supports. It is `>=3.10` unless you set it in `target.json`, so run both test suites on any older version before you allow it.
