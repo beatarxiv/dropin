@@ -1,12 +1,5 @@
 """dropin: vetted, interchangeable drop-in replacements via public-contract TDD, pure harmlessness auditing, and module swapping."""
 
-from .consumers import (
-    ConsumerCheckResult,
-    DifflibConsumerSuiteResult,
-    run_difflib_consumer_suite,
-    verify_doctest_udiff,
-    verify_unittest_multiline_diff,
-)
 from .export import (
     PACKAGES_INDEX_SCHEMA,
     ExportError,
@@ -67,8 +60,6 @@ __version__ = "0.1.0"
 
 __all__ = [
     "__version__",
-    "ConsumerCheckResult",
-    "DifflibConsumerSuiteResult",
     "ExportError",
     "ExportFailureReason",
     "ExportIndexEntry",
@@ -111,10 +102,7 @@ __all__ = [
     "render_target_pyproject",
     "resolve_swap_target",
     "resolve_target_test_dirs",
-    "run_difflib_consumer_suite",
     "run_with_swap",
     "scaffold_target",
-    "verify_doctest_udiff",
     "verify_target",
-    "verify_unittest_multiline_diff",
 ]

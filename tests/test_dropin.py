@@ -1,4 +1,4 @@
-"""Public-contract tests for dropin vetting, transparent swapping, targets, verify, export, consumers, and CLI."""
+"""Public-contract tests for dropin vetting, transparent swapping, targets, verify, export, and CLI."""
 
 from __future__ import annotations
 
@@ -30,10 +30,8 @@ from dropin import (
     audit_harmlessness,
     compute_tree_sha256,
     export_target,
-    run_difflib_consumer_suite,
     run_with_swap,
     scaffold_target,
-    verify_doctest_udiff,
     verify_target,
 )
 from dropin.swap import SWAP_STAGE_PREFIX
@@ -673,9 +671,9 @@ def _exportable_target(tmp_path: Path, name: str, **modules: str) -> Path:
     return target
 
 
-def _set_status(target: Path, status: TargetStatus) -> None:
+def _update_meta(target: Path, **fields: object) -> None:
     meta = json.loads((target / "target.json").read_text(encoding="utf-8"))
-    (target / "target.json").write_text(json.dumps({**meta, "status": status.value}), encoding="utf-8")
+    (target / "target.json").write_text(json.dumps({**meta, **fields}), encoding="utf-8")
 
 
 def _add_source(target: Path, text: str, *, vet: bool) -> None:
@@ -705,7 +703,7 @@ def _files(root: Path) -> dict[str, bytes]:
 @pytest.mark.parametrize(
     ("reason", "sabotage"),
     [
-        (ExportFailureReason.TARGET_NOT_ACTIVE, lambda t, _: _set_status(t, TargetStatus.DRAFT)),
+        (ExportFailureReason.TARGET_NOT_ACTIVE, lambda t, _: _update_meta(t, status=TargetStatus.DRAFT.value)),
         (ExportFailureReason.MISSING_VETTING_RECEIPT, lambda t, _: (t / "vetting.json").unlink()),
         (ExportFailureReason.INVALID_VETTING_RECEIPT, lambda t, _: (t / "vetting.json").write_text("{}")),
         (ExportFailureReason.VETTING_NOT_PASSED, lambda t, _: _add_source(t, "import socket\n", vet=True)),
@@ -756,11 +754,12 @@ def test_export_of_a_stdlib_module_is_renamed_and_importable(tmp_path: Path) -> 
 def test_exports_share_an_index_and_hide_local_paths(tmp_path: Path) -> None:
     out = tmp_path / "out"
     calc = _exportable_target(tmp_path, "calc")
-    meta = json.loads((calc / "target.json").read_text(encoding="utf-8"))
-    meta["swap_checks"] = [
-        {"name": "two", "mappings": {"colorsys": "src/calc"}, "command": ["python3", "-c", "import colorsys"]}
-    ]
-    (calc / "target.json").write_text(json.dumps(meta), encoding="utf-8")
+    _update_meta(
+        calc,
+        swap_checks=[
+            {"name": "two", "mappings": {"colorsys": "src/calc"}, "command": ["python3", "-c", "import colorsys"]}
+        ],
+    )
     (calc / "consumer_results.json").write_text(
         json.dumps({
             "python": "/home/alice/venv/bin/python",
@@ -800,40 +799,31 @@ def test_exports_share_an_index_and_hide_local_paths(tmp_path: Path) -> None:
     assert leaks == []
 
 
-def test_difflib_consumer_checks_and_negative_controls(tmp_path: Path) -> None:
-    repo_root = Path(__file__).resolve().parent.parent
-    difflib_src = repo_root / "targets" / "difflib" / "src" / "difflib"
-
-    suite = run_difflib_consumer_suite(difflib_src)
-    assert suite.doctest_udiff_check.passed is True
-    assert suite.unittest_check.passed is True
-    swap = suite.unittest_check.swap_result
-    assert swap.verdict == SwapVerdict.EXERCISED
-    assert swap.exercised_modules == ("difflib",)
-    init_file = difflib_src / "__init__.py"
-    assert swap.swapped_modules["difflib"].resolved_file == str(init_file)
-    assert swap.swapped_modules["difflib"].sha256 == hashlib.sha256(init_file.read_bytes()).hexdigest()
-
-    # A replacement that lacks part of the API is caught, and the missing name is reported.
-    partial = tmp_path / "partial_difflib.py"
-    partial.write_text("def ndiff(a, b):\n    return []\n", encoding="utf-8")
-    incomplete = verify_doctest_udiff(partial)
-    assert incomplete.passed is False
-    assert incomplete.error_type == "AttributeError"
-    assert incomplete.missing_symbol == "unified_diff"
-    assert incomplete.swap_result.exercised_modules == ("difflib",)
-
-    assert suite.broken_ndiff_control.passed is False
-    assert suite.broken_ndiff_control.swap_result.verdict == SwapVerdict.FAILED
-    assert suite.broken_ndiff_control.swap_result.hook_loaded is True
-    assert "difflib" in suite.broken_ndiff_control.swap_result.exercised_modules
-
-    assert suite.isolated_python_control.passed is False
-    assert suite.isolated_python_control.swap_result.hook_loaded is False
-    assert suite.isolated_python_control.swap_result.verdict == SwapVerdict.UNEXERCISED
-    assert suite.isolated_python_control.swap_result.unexercised_modules == ("difflib",)
-
-    assert suite.controls_valid is True
+@pytest.mark.parametrize(
+    ("command", "verdict"),
+    [
+        (
+            # doctest calls difflib.unified_diff, which the replacement lacks.
+            ["{python}", "-c", "import doctest as d; d.OutputChecker().output_difference("
+             "d.Example('', 'a\\n' * 3), 'b\\n' * 3, d.REPORT_UDIFF)"],
+            SwapVerdict.FAILED,
+        ),
+        (["{python}", "-I", "-c", "import difflib"], SwapVerdict.UNEXERCISED),
+    ],
+    ids=["lacks_a_function", "never_loads"],
+)
+def test_verify_fails_if_a_caller_breaks_or_never_loads_the_replacement(
+    tmp_path: Path, command: list[str], verdict: SwapVerdict
+) -> None:
+    target = _exportable_target(tmp_path, "calc")
+    _update_meta(
+        target,
+        swap_checks=[{"name": "caller", "mappings": {"difflib": "src/calc"}, "command": command}],
+    )
+    report = verify_target(target)
+    assert report.swap_checks[0].verdict is verdict
+    assert report.passed is False
+    assert verify_target(target, skip_swap=True).passed is True
 
 
 def test_cli_audit_swap_target_verify_and_export(tmp_path: Path) -> None:
