@@ -45,7 +45,7 @@ from .vetting import (
 )
 
 PACKAGES_INDEX_SCHEMA = "dropin-packages-index/1"
-DEFAULT_PACKAGES_REPO_URL = "https://github.com/queelius/dropin-packages.git"
+DEFAULT_PACKAGES_REPO_URL = "https://github.com/beatarxiv/dropin-packages.git"
 UNPINNED_REF = "<pinned-sha>"
 
 _LICENSE_PREFIXES = ("LICENSE", "LICENCE", "COPYING")
