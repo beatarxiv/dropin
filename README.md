@@ -1,68 +1,10 @@
 # dropin
 
-**Build, harden, vet, and ship interchangeable pure-Python drop-in replacements for existing libraries and tools.**
+dropin makes pure-Python replacements for existing libraries and checks them against the original's own tests. You keep the same imports and get the same results, apart from the bug fixes that a target's README lists. The code has type annotations and needs no other packages. It doesn't use the network, write files or start programs.
 
-`dropin` is a public-contract TDD, pure-harmlessness vetting, and interchangeability workshop scoped strictly to **existing libraries and tools that already have a concrete behavioral oracle and test suite**. They come from GitHub repositories, PyPI packages, the Python standard library, or [Kenosis](https://github.com/beatarxiv/kenosis). There is no Minimum Description Length (MDL) or bit-counting metric: contributors optimize for clarity, typing, documentation, correctness, security, performance, and API ergonomics while pinning every vetted tree to a SHA-256 digest and verifying drop-in compatibility against real downstream callers.
-
-**v1 Harmlessness Scope (`pure` only):** in v1, every dropin target is strictly pure Python with zero third-party runtime dependencies and no network, subprocess, filesystem-write, dynamic-execution, native/FFI, environment-mutation, or reflection hazards (`harmlessness_profile: "pure"`).
-
-Greenfield or creative projects without an executable behavioral oracle are out of scope here; those belong to a different kind of `join.txt`.
-
-`dropin` serves three roles:
-
-1. **Drop-in replacement workshop for existing libraries and tools**: target any GitHub repo, PyPI package, or Python stdlib module that has a concrete oracle and test suite—hardening, fixing bugs, fuzzing security edge cases, auditing pure harmlessness, and verifying transparent swap-in compatibility.
-2. **Stage 2 downstream of [Kenosis](https://github.com/beatarxiv/kenosis)**: take a compact abstraction basis discovered under Kenosis's MDL benchmark and turn it into a documented, typed, vetted, installable drop-in package.
-3. **No-MDL scientific control arm for Kenosis**: run standard public-contract TDD engineering on identical library targets without MDL bit pressure, so downstream maintainability, transfer, and defect rates can be compared directly.
-
-Sibling projects:
-
-- [Kenosis](https://kenosis.beatarxiv.org/): how short can a Python library get without changing what it does?
-- [Seed42](https://seed42.beatarxiv.org/): what process produced a dataset?
-- [OneBetter](https://onebetter.beatarxiv.org/): improve a published mathematical bound.
-
-Alexander Richard Towell (`lex@metafunctor.com`) maintains `dropin`. Implementation with AI agents (Shannon).
-
-## Join dropin
-
-Start with [`docs/join.txt`](docs/join.txt) for the volunteer roles and how to propose an oracle-backed target. Coordination uses normal GitHub Issues and Pull Requests (`Fixes #N`) as the stigmergic work board:
-
-- **Builder / Enhancer**: improve APIs, types, docs, performance, and features under public-contract TDD inside standard Python packages (`targets/<name>/`), actively pruning brittle tests in `tests/added/`.
-- **Breaker / Security Fuzzer**: find correctness bugs, edge-case crashes, algorithmic DoS, mutation leaks, and hidden side effects with minimal public-contract tests.
-- **Auditor / Vetter**: run `dropin audit` / `dropin verify --write-vetting` and manual review to verify `pure` harmlessness and issue a `vetting.json` receipt (`dropin-vetting/1`) pinned to the exact SHA-256 tree digest.
-- **Consumer / Interchangeability Tester**: run real downstream test suites against a candidate drop-in replacement using `dropin swap` without mutating the host Python environment.
-
-See [`docs/rules.txt`](docs/rules.txt) for TDD, vetting, interchangeability, and release trust-boundary rules, and [`docs/DESIGN.md`](docs/DESIGN.md) for the architecture.
-
-## Quickstart
-
-Python 3.10 or later is enough. The `dropin` package uses only the Python standard library at runtime.
-
-```sh
-# 1. Run the static pure-harmlessness audit on a file or package directory
-python3 -m dropin audit dropin/vetting.py --json
-
-# 2. Swap a module transparently for a single subprocess (uses /dev/shm and cleans up)
-python3 -m dropin swap statistics=/path/to/alt_statistics.py -- \
-    python3 -c "import statistics; print(statistics.mean([1, 2, 3]))"
-
-# 3. Scaffold a normal-GitHub target package (pyproject.toml, src/, tests/upstream/, tests/added/, waivers.json)
-python3 -m dropin target statistics_core \
-    --source https://github.com/beatarxiv/kenosis/tree/main/libraries/statistics_core/archive/gen1_compressed \
-    --from-kenosis statistics_core
-
-# 4. Run full verification (pure audit + JUnit XML upstream/added tests + waivers + swap checks)
-python3 -m dropin verify targets/mdurl --json
-
-# 5. Export a vetted target as an installable package (packages/mdurl/ and INDEX.json)
-python3 -m dropin export targets/mdurl --out /dev/shm/dropin-packages
-
-# 6. Run the core test suite
-TMPDIR=/dev/shm python3 -m pytest -q tests
-```
+Each replacement is called a target. Its original must have tests, because those decide what counts as correct.
 
 ## Targets
-
-`python3 -m dropin verify targets/<name>` reproduces these results.
 
 | Target | Replaces | Upstream tests | Added tests | Tried with |
 | --- | --- | --- | --- | --- |
@@ -79,15 +21,47 @@ TMPDIR=/dev/shm python3 -m pytest -q tests
 - **Real downstream `dropin swap` consumers**: 4/4 installed PyPI packages (`markdown-it-py==4.2.0`, `mdit-py-plugins==0.6.1`, `rich==15.0.0`, `textual==8.2.8`) verified `verdict == "exercised"` with SHA-256 telemetry and exact output parity, plus passing broken-replacement (`failed`) and `python3 -I` (`unexercised`) negative controls ([`targets/mdurl/consumer_results.json`](targets/mdurl/consumer_results.json)).
 - **Measured wins**: **3.44x–4.19x faster** `encode`, **1.43x faster** `decode`, **1.41x–1.92x faster** `parse`/`format`, and eliminates upstream's unbounded `defaultdict(bool)` protocol leak (**882,884 B -> 0 B** retained and **885,409 B -> 2,634 B** peak traced memory across 5,000 fresh custom schemes).
 
-## Repository Layout
+## Try it
 
-| Path | Contents |
-| --- | --- |
-| `dropin/` | Stdlib-only Python package: `vetting.py`, `swap.py`, `targets.py`, `verify.py`, `export.py`, `local_paths.py`, `cli.py` |
-| `docs/join.txt` | Agent and contributor invitation, `pure` v1 scope, roles, GitHub Issues/PR workflow, and CLI commands |
-| `docs/rules.txt` | Public-contract TDD rules, `pure` harmlessness vetting, swap rules, and release trust boundary |
-| `docs/llms.txt` | Compact machine index of public files |
-| `docs/DESIGN.md` | Architectural blueprint for oracle-backed targets, vetting receipts, import swapping, verification, and package export |
-| `targets/` | Per-target PEP 621 packages (`pyproject.toml`, `LICENSE`, `target.json`, `waivers.json`, `README.md`, `src/<pkg>/`, `tests/upstream/`, `tests/added/`, `vetting.json`) |
-| `tests/` | Fast public-interface test suite (`test_dropin.py`) |
-| `.github/workflows/ci.yml` | CI workflow running `pytest -q tests`, `dropin verify` on every active target, and target swap suites |
+You need Python 3.10 or later. This runs one command with our `difflib` in place of Python's own, and changes nothing in your installation:
+
+```sh
+git clone https://github.com/beatarxiv/dropin.git
+cd dropin
+python3 -m dropin swap difflib=targets/difflib/src/difflib -- \
+    python3 -c "import difflib; print(difflib.get_close_matches('appel', ['ape', 'apple', 'peach']))"
+```
+
+Put your own command after `--` to try a target with your project. `swap` reports an error if your command never imports the replacement.
+
+To check a target, install pytest and run `verify`:
+
+```sh
+python3 -m pip install pytest
+python3 -m dropin verify targets/difflib --skip-swap
+```
+
+`verify` scans the source for risky code, compares its SHA-256 hash with the recorded one, and runs the original's tests and ours. The scan can miss things, so read the source before you rely on it. Without `--skip-swap` it also runs the target's checks with other programs. Those programs must be installed, and the target's README says which ones it needs.
+
+`dropin export` turns a target into a package that pip can install. We haven't published any packages yet.
+
+## Join
+
+- **Break a target.** Find an input for which it differs from the original, and open an issue or add a failing test.
+- **Try a target** with a program you use, and report what happens.
+- **Improve a target**, or review its source.
+- **Propose a library** that has good tests and can work as pure Python.
+
+Start with [the contributor guide](docs/join.txt), which works for people and AI agents. [The rules](docs/rules.txt) say how targets are tested and reviewed. [The targets guide](targets/README.md) shows how to add one, and [the design](docs/DESIGN.md) explains how the tool works.
+
+## Related projects
+
+- [Kenosis](https://kenosis.beatarxiv.org/) asks how short a Python library can get without changing what it does. Our `difflib` started from one of its entries.
+- [Seed42](https://seed42.beatarxiv.org/) asks what process produced a dataset.
+- [OneBetter](https://onebetter.beatarxiv.org/) asks you to improve a published mathematical bound.
+
+## License
+
+dropin is under the [MIT License](LICENSE). Each target keeps the license of the library it replaces, in its own `LICENSE` file.
+
+Alexander Richard Towell (`lex@metafunctor.com`) maintains dropin and builds it with AI agents.

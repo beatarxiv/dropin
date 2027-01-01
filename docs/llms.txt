@@ -11,7 +11,8 @@
 - [Rules and vetting protocol](rules.txt): oracle requirement, TDD standards, `pure` AST harmlessness audit, `vetting.json` schema, `dropin swap`, `dropin verify`, `dropin export`, and release trust boundary
 - [Architecture and design](DESIGN.md): oracle-backed drop-in pipeline, vetting receipts, import-hook mechanics, verification, and standalone package export
 - [Targets guide](../targets/README.md): normal-GitHub target package layout and provenance metadata
-- [Repository README](../README.md): quickstart and repository map
+- [Repository README](../README.md): what dropin is, the targets, and how to try one
+- [License](../LICENSE): MIT for dropin itself. Each target keeps its upstream license
 
 ## Sibling Projects
 
