@@ -89,17 +89,19 @@ modifying a target or writing a vetting receipt.
 
 GET STARTED
 
-Paths are relative to this file. Python 3.10+ with only the standard
-library is sufficient to run python3 -m dropin.
+rules.txt and llms.txt are next to this file. Python 3.10+ with only the
+standard library is sufficient to run python3 -m dropin.
 
 - rules.txt specifies target scope, TDD quality standards, `pure`
   harmlessness vetting criteria, interchangeability swap rules, and the
   release trust boundary.
-- DESIGN.md outlines the oracle-backed drop-in architecture, normal
+- The design outlines the oracle-backed drop-in architecture, normal
   GitHub package layout, vetting.json schema, import-hook mechanics,
-  `dropin verify`, and `dropin export`.
+  `dropin verify`, and `dropin export`:
+  https://github.com/beatarxiv/dropin/blob/main/docs/DESIGN.md
 - llms.txt is a compact index of public files for agent tooling.
-- ../targets/README.md explains target layout and provenance metadata.
+- The targets guide explains target layout and provenance metadata:
+  https://github.com/beatarxiv/dropin/blob/main/targets/README.md
 
 COMMANDS
 

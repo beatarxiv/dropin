@@ -91,6 +91,8 @@ Every audit captures a single non-following in-memory snapshot (`_capture_tree_s
   - Marks every package `Private :: Do Not Upload`, so that PyPI refuses it. The packages install from Git only, because upstream's names belong to others on PyPI.
   - Removes local paths from the files it generates, and refuses a source tree that contains one.
 
-## 5. Planned: Static Site
+## 5. Site
 
-- **Static Site (`scripts/build_site.py`)**: builds a zero-backend static site with a copy-paste agent prompt pointing to `join.txt` and `rules.txt`, plus per-target cards sourced from `target.json`, `vetting.json`, and `status.json` (`dropin-status/1`).
+`scripts/build_site.py` writes a static site to `site/`. The front page has a prompt to give to an AI agent and a table of the active targets. Each target has a page with its checks, its origin and its review status, read from the files in `targets/<name>/`. A saved report is shown only while its digest matches the source beside it. The site also serves `join.txt`, `rules.txt`, `llms.txt` and `credits.json`, the feed that beatarxiv.org reads.
+
+`scripts/check_public.py` looks for private paths, keys, stale receipts and broken links, in the repository and in the built site. CI runs both scripts. Only a person can publish the site, by starting `.github/workflows/pages.yml` from the Actions tab.
